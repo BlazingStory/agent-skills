@@ -12,6 +12,24 @@ metadata:
 
 Create and register a custom addon in the currently open Blazing Story project.
 
+## Investigation policy
+
+The main goal of this policy is to free the developer from the hassle of approving "may I run this command?" prompts one by one. Many of those prompts come from operations that poke around outside the project — and most of the knowledge needed to build an addon is already available without them.
+
+Implement the addon relying primarily on:
+
+- The guidance in this skill file
+- Your own knowledge of C#, .NET, Blazor, and general web/UI development
+- Other relevant skills available in this environment
+- Already-configured MCP servers and tools
+- Read-only exploration of the current project (`ls`, `Glob`, `Grep`, `Read`)
+
+**Avoid** operations that inspect the NuGet package cache folder, decompile Blazing Story DLLs, or otherwise probe the installed package contents. These are slow, require the developer's per-command approval, and disrupt the flow of work.
+
+If implementation details that are not covered above become necessary, consult the published source code on GitHub at https://github.com/jsakamoto/BlazingStory **instead of** digging into the local NuGet cache or decompiling DLLs.
+
+This policy may be relaxed only when strictly unavoidable.
+
 ## Step 1: Understand the requirements
 
 From `$ARGUMENTS` or the user's message, identify:
