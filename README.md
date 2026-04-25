@@ -2,6 +2,8 @@
 
 Agent skills for [Blazing Story](https://github.com/jsakamoto/BlazingStory), a Storybook-like UI workshop for Blazor, helping AI coding assistants implement stories and addons.
 
+https://github.com/user-attachments/assets/aeea68f9-5ff0-4edf-aa57-6d6725ea88a9
+
 ## Available Skills
 
 | Skill | Description |

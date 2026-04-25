@@ -1,0 +1,115 @@
+1
+00:00:00,751 --> 00:00:02,944
+Blazing Story is a Blazer based
+
+2
+00:00:02,944 --> 00:00:04,772
+reimplementation of Storybook, and we've
+
+3
+00:00:04,772 --> 00:00:07,697
+just released a new set of AI agent
+
+4
+00:00:07,697 --> 00:00:10,256
+skills. With these skills, you can now
+
+5
+00:00:10,256 --> 00:00:12,449
+build custom add-ons for Blazing Story
+
+6
+00:00:12,449 --> 00:00:15,008
+simply by prompting your AI agent. Let's
+
+7
+00:00:15,008 --> 00:00:16,471
+see how it works.
+
+8
+00:00:17,664 --> 00:00:20,101
+To get started, navigate to your Blazing
+
+9
+00:00:20,101 --> 00:00:22,886
+Story project folder and run the GH skill
+
+10
+00:00:22,886 --> 00:00:23,234
+command.
+
+11
+00:00:25,356 --> 00:00:27,486
+This will download the necessary skills
+
+12
+00:00:27,486 --> 00:00:28,906
+directly into your project.
+
+13
+00:00:31,214 --> 00:00:33,522
+Next, launch your AI agent and tell it
+
+14
+00:00:33,522 --> 00:00:34,964
+what you want to build.
+
+15
+00:00:36,001 --> 00:00:38,730
+For this demo, we'll ask it to create
+
+16
+00:00:38,730 --> 00:00:41,119
+a custom panel addon that displays the
+
+17
+00:00:41,119 --> 00:00:41,801
+story's description.
+
+18
+00:00:44,422 --> 00:00:47,066
+The agent detects and loads the relevant
+
+19
+00:00:47,066 --> 00:00:49,332
+skills, then begins generating theadd-on.
+
+20
+00:00:50,091 --> 00:00:52,121
+Let's give it a moment to finish itswork.
+
+21
+00:00:54,315 --> 00:00:55,505
+It looks like it's done.
+
+22
+00:00:56,658 --> 00:00:58,845
+Now let's launch the Blazing Story
+
+23
+00:00:58,845 --> 00:01:00,668
+application and check the results.
+
+24
+00:01:04,725 --> 00:01:07,439
+As you can see, a new panel has been
+
+25
+00:01:07,439 --> 00:01:09,249
+added to the screen displaying the
+
+26
+00:01:09,249 --> 00:01:10,455
+description exactly as requested.
+
+27
+00:01:11,646 --> 00:01:14,129
+By using these AI agent skills, creating
+
+28
+00:01:14,129 --> 00:01:16,612
+custom addons for Blazing Story is now
+
+29
+00:01:16,612 --> 00:01:19,363
+easier than ever. Thanks for watching.
