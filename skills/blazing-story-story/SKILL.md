@@ -59,7 +59,7 @@ Use the following structure:
 ```razor
 @attribute [Stories("Category/ComponentName")]
 
-<Stories TComponent="ComponentName" Layout="typeof(Centered)">
+<Stories TComponent="ComponentName" Layout="typeof(CenteredLayout)">
 
     <ArgType For="_ => _.EnumParam" Control="ControlType.Radio" />
     <ArgType For="_ => _.ColorParam" Control="ControlType.Color" />
@@ -91,11 +91,13 @@ Use the following structure:
 
 **`<Stories TComponent="...">`**
 - `TComponent` is the Blazor component type.
-- `Layout` is optional. Common choices:
-  - `Centered` — centers the component horizontally and vertically (good default for most UI components).
-  - `FullScreen` — fills the entire canvas (good for page-level components).
-  - `MarginedFrame` — adds a margin around the component.
-  - Omit `Layout` entirely if you are unsure or if the project has no custom layouts.
+- `Layout` is optional. Since v1.0.0-preview.81, Blazing Story ships three built-in presets in the `BlazingStory.Components.Layouts` namespace:
+  - `CenteredLayout` — centers the component horizontally and vertically; good default for buttons, badges, icons, and compact UI elements.
+  - `FullFrameLayout` — expands to fill the preview frame while retaining margins; good for panels, cards, and layout-sensitive containers.
+  - `NoMarginLayout` — removes all margins so content extends edge-to-edge; good for full-bleed page shells or components that control their own spacing.
+  - Omit `Layout` entirely if you are unsure or if no layout is needed.
+- These presets can also be applied at the `<Story>` level for a single variant. Layouts at different levels do **not** override each other — they **nest**: the app-level layout wraps outermost, the `<Stories>`-level layout wraps inside it, and the `<Story>`-level layout wraps the innermost layer.
+- Check whether `BlazingStory.Components.Layouts` is already imported via `_Imports.razor`; if not, add `@using BlazingStory.Components.Layouts` at the top of the story file.
 
 **`<ArgType>`**
 - Controls how a parameter appears in the Controls panel.
