@@ -99,6 +99,18 @@ Use the following structure:
 - These presets can also be applied at the `<Story>` level for a single variant. Layouts at different levels do **not** override each other — they **nest**: the app-level layout wraps outermost, the `<Stories>`-level layout wraps inside it, and the `<Story>`-level layout wraps the innermost layer.
 - Check whether `BlazingStory.Components.Layouts` is already imported via `_Imports.razor`; if not, add `@using BlazingStory.Components.Layouts` at the top of the story file.
 
+**Custom layouts**
+- If the built-in presets don't meet your needs, create a component that `@inherits LayoutComponentBase` and renders `@Body`.
+- The following CSS custom properties and HTML attributes are available inside the preview frame and are useful when styling a custom layout:
+
+  | Name | Where | Description |
+  |---|---|---|
+  | `--bs-preview-body-margin` | CSS custom property on `<body>` | Controls the body margin. Undefined by default; built-in layouts use `var(--bs-preview-body-margin, 16px)`. Set to `0px` to remove the margin entirely. |
+  | `--bs-zoom` | CSS custom property on `<body>` | Current zoom level of the preview frame. Always reference with a fallback: `var(--bs-zoom, 1)`. |
+  | `data-bs-parent-frame` | HTML attribute on `<body>` | Frame context: `"docs"` when embedded in a Docs page, `"story"` when displayed as a standalone Story page. |
+
+- For complete implementation examples, see the built-in layout components: [BlazingStory/Components/Layouts](https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory/Components/Layouts)
+
 **`<ArgType>`**
 - Controls how a parameter appears in the Controls panel.
 - Available `ControlType` values:
