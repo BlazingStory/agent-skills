@@ -59,14 +59,19 @@ Use the following structure:
 ```razor
 @attribute [Stories("Category/ComponentName")]
 
+@* Add @using directives only for namespaces not already imported via _Imports.razor *@
+
 <Stories TComponent="ComponentName" Layout="typeof(CenteredLayout)">
 
+    @* Place all <ArgType> elements first, then the <Story> elements. *@
     <ArgType For="_ => _.EnumParam" Control="ControlType.Radio" />
     <ArgType For="_ => _.ColorParam" Control="ControlType.Color" />
 
     <Story Name="Default">
         <Arguments>
             <Arg For="_ => _.SomeParam" Value="someValue" />
+            @* Only when the component has a RenderFragment parameter — reference a @code field: *@
+            <Arg For="_ => _.ChildContent" Value="_content" />
         </Arguments>
         <Template>
             <ComponentName @attributes="context.Args" />
@@ -76,6 +81,7 @@ Use the following structure:
 </Stories>
 
 @code {
+    // Define RenderFragment values here only when the component has RenderFragment parameters.
     private RenderFragment _content = @<text>Label</text>;
 }
 ```
@@ -118,6 +124,47 @@ Use the following structure:
   - `ControlType.Radio` — radio buttons; good for enums with 2–4 values.
   - `ControlType.Select` — dropdown; good for enums with 5+ values.
   - `ControlType.Color` — color picker; use for `string` or `Color` parameters representing a color.
+
+**Custom parameter controllers (since v1.0.0-preview.87)**
+- When none of the built-in `ControlType` options fit a parameter, supply your own component as the Controls-panel editor by placing it as the child content of `<ArgType>`:
+  ```razor
+  <ArgType For="_ => _.TestEnum">
+      <MyCustomController />
+  </ArgType>
+  ```
+  When `<ArgType>` has child content, the custom controller renders in place of the default control; `Control="..."` is ignored for that parameter.
+- A custom controller component must derive from `ParameterControllerBase` (in the `BlazingStory.Addons.BuiltIns.Panel.Controls.ParameterControllers.Controllers` namespace, shipped in the `BlazingStory.Addons.BuiltIns` assembly):
+  ```razor
+  @using BlazingStory.Addons.BuiltIns.Panel.Controls.ParameterControllers.Controllers
+  @inherits ParameterControllerBase
+
+  @* render the editing UI for the current parameter here *@
+
+  @code {
+      // Read the current parameter value:
+      private MyEnum GetValue()
+          => this.Context.Value == null ? MyEnum.None : (MyEnum)this.Context.Value;
+
+      // Write a new value back through the Controls panel:
+      private async Task OnChange(MyEnum newValue)
+      {
+          await this.OnInputAsync(newValue);
+      }
+  }
+  ```
+- Inheriting from `ParameterControllerBase` gives the component two things:
+  - `this.Context` — a `ParameterControllerContext` exposing the bound parameter. Members:
+
+    | Member | Type | Description |
+    |---|---|---|
+    | `Context.Value` | `object?` | The current parameter value. Cast it to the parameter's type to read it (it may be `null`). |
+    | `Context.Key` | `string` | Unique key identifying this controller instance. |
+    | `Context.Parameter` | `IComponentParameter` | Metadata about the bound parameter. |
+    | `Context.OnInput` | `EventCallback<ParameterInputEventArgs>` | The underlying input callback; normally you call `OnInputAsync` instead. |
+
+  - `this.OnInputAsync(object? value)` — call this to push a UI-entered value back into the parameter so the previewed component updates.
+- The controller's lifecycle behaves like any Blazor component, so use `OnInitialized`/`OnParametersSet` for setup (e.g. enumerating enum names) and read `this.Context` from there onward.
+- Useful when the parameter needs richer editing than a single control — for example a `[Flags]` enum rendered as a group of checkboxes, where each toggle sets/clears a bit and calls `OnInputAsync` with the combined value.
 
 **`<Story Name="...">`**
 - Each `<Story>` represents one variant shown in the sidebar.
