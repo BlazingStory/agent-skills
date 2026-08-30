@@ -119,11 +119,12 @@ Use the following structure:
 
 **`<ArgType>`**
 - Controls how a parameter appears in the Controls panel.
-- Available `ControlType` values:
-  - `ControlType.Default` — auto-detected from the parameter type (no need to specify explicitly).
+- Available `ControlType` values — this is the **complete, exhaustive list**. Do not invent or guess any other member (e.g., there is no `ControlType.Boolean`, `ControlType.Text`, `ControlType.Number`, or `ControlType.Toggle`):
+  - `ControlType.Default` — auto-detected from the parameter type (no need to specify explicitly). This already covers `bool`, `string`, and numeric parameters with a sensible built-in editor, so for those types simply omit `<ArgType>` entirely rather than guessing a `Control` value.
   - `ControlType.Radio` — radio buttons; good for enums with 2–4 values.
   - `ControlType.Select` — dropdown; good for enums with 5+ values.
   - `ControlType.Color` — color picker; use for `string` or `Color` parameters representing a color.
+- If a parameter's desired UI is not covered by one of the four values above, do not fall back to guessing a plausible-sounding enum member name. Instead, either omit `<ArgType>` (relying on `ControlType.Default`) or use a **custom parameter controller** (see below).
 
 **Custom parameter controllers (since v1.0.0-preview.87)**
 - When none of the built-in `ControlType` options fit a parameter, supply your own component as the Controls-panel editor by placing it as the child content of `<ArgType>`:
