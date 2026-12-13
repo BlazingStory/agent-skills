@@ -19,7 +19,24 @@ Requires [GitHub CLI](https://cli.github.com/) v2.90.0 or later.
 # Install a specific skill
 gh skill install BlazingStory/agent-skills blazing-story-story
 gh skill install BlazingStory/agent-skills blazing-story-addon
+
+# Install both skills at once
+gh skill install BlazingStory/agent-skills --all
 ```
+
+By default, `gh skill install` puts the skills into the current repository. To name your AI coding assistant on the command line, or to install the skills for all your projects, use `--agent` and `--scope`.
+
+```bash
+gh skill install BlazingStory/agent-skills --all --agent claude-code --scope user
+```
+
+To get the latest version of the skills later, run the following command.
+
+```bash
+gh skill update --all
+```
+
+Each skill is written for the latest Blazing Story at the time of its release. When your project uses an older Blazing Story, the skills avoid the features that your version does not have.
 
 ## Usage
 

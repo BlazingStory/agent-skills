@@ -1,87 +1,109 @@
 ---
 name: blazing-story-addon
-description: Implement a custom addon for a Blazing Story application. Use when the user asks to create, add, or implement an addon with specific functionality — such as toolbar buttons, panel tabs, or preview decorators — in a Blazing Story (.NET / Blazor / Storybook) project.
-allowed-tools: Glob Grep Read Write
+description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, or a preview decorator that injects CSS or JavaScript into the story preview (IAddon, GlobalArguments, BlazingStory.ToolKit).
+allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.103, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
 
-# Blazing Story — Addon Implementation
+# Blazing Story Addon Implementation
 
 Create and register a custom addon in the currently open Blazing Story project.
 
 ## Investigation policy
 
-The main goal of this policy is to free the developer from the hassle of approving "may I run this command?" prompts one by one. Many of those prompts come from operations that poke around outside the project — and most of the knowledge needed to build an addon is already available without them.
+The main goal of this policy is to free the developer from approving "may I run this command?" prompts one by one. Many of those prompts come from operations that look around outside the project. Most of the knowledge needed to build an addon is already available without them.
 
-Implement the addon relying primarily on:
+Implement the addon relying primarily on the following.
 
-- The guidance in this skill file
+- The guidance in this skill file, and the files in its `references/` folder when this file points to them
 - Your own knowledge of C#, .NET, Blazor, and general web/UI development
 - Other relevant skills available in this environment
 - Already-configured MCP servers and tools
-- Read-only exploration of the current project (`ls`, `Glob`, `Grep`, `Read`)
+- Read-only exploration of the current project (listing, searching, and reading files)
 
-**Avoid** operations that inspect the NuGet package cache folder, decompile Blazing Story DLLs, or otherwise probe the installed package contents. These are slow, require the developer's per-command approval, and disrupt the flow of work.
+**Avoid** operations that inspect the NuGet package cache folder, decompile Blazing Story DLLs, or otherwise probe the installed package contents. They are slow, need the developer's approval for each command, and break the flow of work.
 
-If implementation details that are not covered above become necessary, consult the published source code on GitHub at https://github.com/jsakamoto/BlazingStory **instead of** digging into the local NuGet cache or decompiling DLLs.
+If you need implementation details that the sources above do not cover, read the published source code on GitHub at https://github.com/jsakamoto/BlazingStory **instead of** the local NuGet cache or decompiled DLLs. The built-in addons in https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory.Addons.BuiltIns are good working examples. The documentation site is at https://blazingstory.github.io/docs/.
 
-This policy may be relaxed only when strictly unavoidable.
+Relax this policy only when there is really no other way.
 
-## Step 1: Understand the requirements
+## How an addon works
 
-From `$ARGUMENTS` or the user's message, identify:
+Read this first. It explains where each part of an addon runs.
 
-- **What UI to add**: toolbar button/toggle, popup menu, panel tab, preview decorator, or a combination
-- **What behavior is needed**: toggle state, CSS injection, JavaScript invocation, panel content, etc.
-- **Whether toolbar ↔ decorator communication is needed** (i.e., toolbar action affects the preview frame)
+- A Blazing Story app has two windows. The **manager window** shows the sidebar, the toolbar, and the addon panel. The **preview frame** is an `<iframe>` inside it that renders the story. The canvas page shows one preview frame, and a Docs page shows one preview frame for each story.
+- **Toolbar content** and **panels** run in the manager window.
+- **Preview decorators** run in the preview frame, next to the story.
+- The manager window and the preview frame do not share objects. A toolbar content component sends state to the preview frame through "global arguments". Blazing Story puts them into the URL of the preview frame, so every value arrives in the preview frame as a string.
 
-## Step 2: Locate the stories project
+```
+[manager window]  Toolbar content writes Globals["myfeature.enabled"] = "true".
+[manager window]  Blazing Story merges the global arguments of all toolbar contents
+                  and puts them into the URL of each preview frame.
+[preview frame]   Every preview decorator receives them as the read-only "Globals"
+                  dictionary (IReadOnlyDictionary<string, string>) and re-renders.
+```
 
-Find the stories project (typically `*.Stories/`) and its `App.razor` or equivalent file that contains `<BlazingStoryApp>`. This is where the addon will be registered.
+## Step 1. Understand the requirements
 
-Also check for an existing `_Imports.razor` to understand which namespaces are globally available.
+From the user's request (or the argument, when the skill is run as a slash command), find out the following.
 
-## Step 3: Determine which components to create
+- **What UI to add.** A toolbar button or toggle, a popup menu, a panel tab, a preview decorator, or a combination.
+- **What behavior is needed.** Toggle state, CSS injection, JavaScript calls, panel content, and so on.
+- **Which pages need it.** The canvas page of a story (`ViewMode.Story`), Docs pages (`ViewMode.Docs`), custom pages (`ViewMode.CustomPage`).
+- **Whether the toolbar must affect the preview frame.** If so, you need a toolbar content component and a preview decorator that share global arguments.
 
-An addon can consist of up to three Razor components:
+## Step 2. Locate the stories project
 
-| Component type | When to create |
-|---|---|
-| **Toolbar content** | When you need a button, toggle, or menu in the top toolbar |
-| **Panel** | When you need a new tab in the bottom panel area |
-| **Preview decorator** | When you need to inject CSS/JS or react to toolbar state inside the preview frame |
+Find the stories project (usually `*.Stories/`) and the file that contains `<BlazingStoryApp>`, usually `App.razor`. You register the addon there.
 
-Create only the components that are needed. A simple toggle+CSS addon needs just a toolbar component and a decorator.
+Also read `_Imports.razor` to see which namespaces are already imported. The project templates import `BlazingStory.Components`, `BlazingStory.Components.Layouts`, `BlazingStory.Configurations`, and `BlazingStory.Types`, but not the addon namespaces.
 
-## Step 4: Create the Razor components
+Check the version of the `BlazingStory` package in the project file of the stories project (or in `Directory.Packages.props` when the solution uses central package management). The addon mechanism needs v1.0.0-preview.68 or later. This skill notes "since v1.0.0-preview.N" for newer features, such as the cascaded `ViewMode` values. Do not use a feature that is newer than the installed version. Tell the developer which feature you left out and which version adds it.
+
+## Step 3. Decide which components to create
+
+An addon can have up to three kinds of Razor components.
+
+| Component type | Runs in | Create it when |
+|---|---|---|
+| **Toolbar content** | Manager window | You need a button, toggle, or menu in the toolbar above the canvas |
+| **Panel** | Manager window | You need a new tab in the addon panel below the canvas |
+| **Preview decorator** | Preview frame | You need to inject CSS or JavaScript into the preview frame, or react to toolbar state there |
+
+Create only the components you need. A simple toggle that adds CSS needs only toolbar content and a preview decorator.
+
+## Step 4. Create the Razor components
 
 ### Folder convention
 
-Place all files for one addon in a dedicated subfolder inside the stories project:
+Put all files of one addon in its own folder in the stories project.
 
 ```
 MyApp.Stories/
 └── Addons/
     └── MyFeature/
+        ├── MyFeatureAddon.cs
         ├── MyFeatureToolbarContent.razor
-        ├── MyFeaturePanel.razor          (if needed)
+        ├── MyFeaturePanel.razor             (if needed)
         └── MyFeaturePreviewDecorator.razor  (if needed)
 ```
+
+A stylesheet for the addon goes under the `wwwroot` folder of the project, not into this folder (see "Styling").
 
 ---
 
 ### Toolbar content component
 
-Receives mutable `GlobalArguments` as a cascading parameter. Write to it to propagate state to the preview decorator.
+It receives a mutable `GlobalArguments` object as a cascading parameter (no name). Write to it to send state to the preview decorators.
 
 ```razor
 @using BlazingStory.Addons
 @using BlazingStory.ToolKit.Buttons
 @using BlazingStory.ToolKit.Icons
-@inject IJSRuntime JSRuntime
 
 <IconButton Icon="SvgIconType.Grid"
             Title="Toggle my feature"
@@ -102,18 +124,21 @@ Receives mutable `GlobalArguments` as a cascading parameter. Write to it to prop
 }
 ```
 
-**Key rules for toolbar content:**
-- Cascading parameter type is `GlobalArguments` (mutable, from `BlazingStory.Addons`).
-- Use `Globals["key"] = value` to share state with the decorator. Keys are arbitrary strings; use namespaced names (e.g., `"myaddon.key"`).
-- Values stored in `GlobalArguments` are serialized as strings in the decorator — booleans become `"True"`/`"False"` or use `"true"`/`null` explicitly.
-- To persist state across page loads, use `@inject IJSRuntime JSRuntime` and call localStorage (e.g., pattern used in built-in addons).
-- Use `ToolKit` components for visual consistency (see ToolKit section below).
+**Rules for toolbar content**
+
+- The cascading parameter type is `GlobalArguments` (in `BlazingStory.Addons`).
+- `Globals["key"] = value` sends a value to the preview decorators. The global arguments of all toolbar contents (yours and the built-in ones) are merged into one dictionary, and a key used by two toolbar contents makes Blazing Story throw. So use a unique prefix for your keys, such as `"myfeature.enabled"`.
+- Only the toolbar contents shown on the current page send their global arguments. If a preview decorator must react on Docs pages too, the `match` of the toolbar content must include `ViewMode.Docs`.
+- Every value arrives in the preview decorator as a string (`value.ToString()`, and `null` becomes `""`). A `bool` `true` arrives as `"True"`. The built-in addons write `"true"` or `null`, and read the value with `bool.TryParse`, which ignores case. Do the same.
+- The values travel in the URL of the preview frame. Keep them short. Do not put large data into them.
+- To keep the state after a page reload, save it in `localStorage` through `IJSRuntime`, as the built-in addons do.
+- Use the ToolKit components (see below) so that the addon looks like the built-in ones.
 
 ---
 
 ### Panel component
 
-Receives `IStory` as a cascading parameter. Use `<PanelTitle>` for the tab label.
+It shows a tab in the addon panel. Use `<PanelTitle>` for the tab label.
 
 ```razor
 @using BlazingStory.Abstractions
@@ -130,22 +155,37 @@ Receives `IStory` as a cascading parameter. Use `<PanelTitle>` for the tab label
 @code {
     [CascadingParameter(Name = "Story")]
     public IStory? Story { get; set; }
+
+    [CascadingParameter]
+    public ViewMode ViewMode { get; set; }
 }
 ```
 
-**Key rules for panels:**
-- `<PanelTitle>` content is rendered as the tab label via a `SectionContent` mechanism — it does not appear inline in the component output.
-- The `Story` cascading parameter gives access to the currently selected story metadata.
-- Scoped CSS is **not supported** in addon components. Use a regular `.css` file and load it with `<ImportStyleSheet Href="..." />` or a `<link>` tag.
+**Cascading parameters for panels**
+
+| Declaration | Type | Description |
+|---|---|---|
+| `[CascadingParameter(Name = "Story")]` | `IStory?` | The story that is shown now. On a Docs page, this is the first story of the component. |
+| `[CascadingParameter]` | `ViewMode` | `ViewMode.Story` on the canvas page, `ViewMode.Docs` on a Docs page. |
+
+**Rules for panels**
+
+- `<PanelTitle>` is rendered as the tab label through a `SectionContent`. It does not appear where you write it.
+- `Story` may be `null`. Always check for `null`.
+- Scoped CSS (`*.razor.css`) is **not supported** in addon components. See "Styling" below.
+- On the canvas page, Blazing Story wraps each panel in an `ErrorBoundary` (since v1.0.0-preview.101). An exception while rendering, in a lifecycle method, or in an event handler stops only that panel. The panel shows "This panel stopped because of an error." and a Retry button. Its tab title becomes the component type name. Selecting another story retries every stopped panel.
+- Docs pages have **no** `ErrorBoundary` around panels. An exception there still stops the whole app.
+- `ErrorBoundary` cannot catch exceptions from `Dispose` or `DisposeAsync`. Such an exception stops the whole app. So write `Dispose` and `DisposeAsync` so that they never throw, even when initialization failed (for example, when a JavaScript module failed to load).
 
 ---
 
 ### Preview decorator component
 
-Rendered alongside (not wrapping) the story in the preview frame. Receives read-only cascading parameters.
+It is rendered **next to** the story in the preview frame. It does not wrap the story and does not receive the story content. It renders its own HTML, such as a `<style>` tag or an overlay, or nothing at all.
 
 ```razor
 @using BlazingStory.Abstractions
+@using BlazingStory.Addons
 
 @code {
     [CascadingParameter(Name = "Globals")]
@@ -156,14 +196,24 @@ Rendered alongside (not wrapping) the story in the preview frame. Receives read-
 
     [CascadingParameter(Name = "Story")]
     public IStory? Story { get; set; }
+
+    [CascadingParameter]
+    public ViewMode? HostViewMode { get; set; }
 }
 ```
 
-To inject a conditional `<style>` or invoke JS based on toolbar state:
+**Cascading parameters for preview decorators**
+
+| Declaration | Type | Description |
+|---|---|---|
+| `[CascadingParameter(Name = "Globals")]` | `IReadOnlyDictionary<string, string>?` | The global arguments written by toolbar content, as strings |
+| `[CascadingParameter(Name = "Args")]` | `IReadOnlyDictionary<string, string>?` | The current arguments of the story, as strings |
+| `[CascadingParameter(Name = "Story")]` | `IStory?` | The story shown in this frame |
+| `[CascadingParameter]` | `ViewMode?` | Which page shows the frame (since v1.0.0-preview.101). `ViewMode.Story` for the canvas page, `ViewMode.Docs` for a Docs page, `null` when no Blazing Story page shows it (for example, `iframe.html` opened in a new tab by visual regression tests). |
+
+Example that injects a `<style>` when the toolbar toggle is on.
 
 ```razor
-@inject IJSRuntime JSRuntime
-
 @if (_enabled)
 {
     <style>* { outline: 1px solid red; }</style>
@@ -175,70 +225,30 @@ To inject a conditional `<style>` or invoke JS based on toolbar state:
 
     private bool _enabled = false;
 
-    protected override async Task OnParametersSetAsync()
+    protected override void OnParametersSet()
     {
-        _enabled = Globals?.TryGetValue("myfeature.enabled", out var v) == true && v == "true";
+        _enabled = Globals?.TryGetValue("myfeature.enabled", out var v) == true
+            && bool.TryParse(v, out var b) && b;
     }
 }
 ```
 
-**Key rules for preview decorators:**
-- Cascading parameter type is `IReadOnlyDictionary<string, string>?` (read-only, string values only).
-- Values from `GlobalArguments` arrive as strings. Booleans written as `"true"`/`null` can be checked with `v == "true"`.
-- The decorator is a **sibling** to the story component, not a wrapper around it.
-- Scoped CSS is **not supported** — use inline `<style>` tags or `ImportStyleSheet`.
+**Rules for preview decorators**
 
-### `IStory` cascading parameter reference
+- Values in `Globals` and `Args` are strings. Parse them yourself.
+- `AddPreviewDecorator` has no `match` parameter. A decorator runs in every preview frame, both on the canvas page and on Docs pages (one frame for each story). If it should work only on the canvas page, check `HostViewMode == ViewMode.Story`.
+- The same preview frame can move between a Docs page and the canvas page without reloading. `HostViewMode` then changes and the decorator renders again. React to the change in `OnParametersSet` or `OnParametersSetAsync`, not only in `OnInitialized`.
+- The decorator renders again when the story, its arguments, or the global arguments change. Keep the render cheap, and skip work when the value you care about did not change.
+- For side effects that need JavaScript, inject `IJSRuntime`, import an ES module with `import`, and call it from `OnAfterRenderAsync`. Dispose the module reference in `DisposeAsync`, and make that safe when the import failed.
+- Scoped CSS is **not supported**. Use an inline `<style>` tag or `<ImportStyleSheet>`.
 
-Both the panel and the preview decorator receive the currently selected story as a `[CascadingParameter(Name = "Story")] IStory? Story`. Members on `BlazingStory.Abstractions.IStory`:
+### `IStory` reference
 
-| Member | Type | Description |
-|---|---|---|
-| `Title` | `string` | Display title of the story (e.g., `"Examples/UI/Button"`). |
-| `Name` | `string` | Name of this story (e.g., `"Primary"`). |
-| `Description` | `RenderFragment?` | Optional descriptive content render fragment. |
-| `ComponentType` | `Type` | CLR type of the target UI component. |
-| `StoriesRazorDescriptor` | `StoriesRazorDescriptor` | Descriptor of the Stories Razor component defining this story. |
-| `Context` | `IStoryContext` | Arguments and parameter state for the story (see below). |
-| `NavigationPath` | `string` | Navigation path string (e.g., `"examples-ui-button--primary"`). |
+Panels and preview decorators receive the current story as `IStory?` (in `BlazingStory.Abstractions`). `Story.Title` and `Story.Name` are the title of the stories container and the story name. **Before you use any other member (for example `Context.Args`, `Context.Parameters`, or the argument change events), read [references/story-api.md](references/story-api.md).**
 
-`IStory.Context` exposes `IStoryContext` with:
+## Step 5. Create the addon class
 
-| Member | Type | Description |
-|---|---|---|
-| `Args` | `IReadOnlyDictionary<string, object?>` | Current argument values keyed by parameter name. |
-| `Parameters` | `IEnumerable<IComponentParameter>` | Component parameters associated with this story. |
-| `ArgumentChanged` | `event AsyncEventHandler?` | Raised when any argument value changes. |
-| `ArgumentsReset` | `event AsyncEventHandler?` | Raised when arguments are reset to defaults. |
-| `ShouldRender` | `event EventHandler?` | Raised to request a re-render of the story. |
-| `GetNoEventParameterCount()` | `int` | Count of parameters that are not event callbacks. |
-| `InitArgument(name, value)` | `void` | Initialize an argument with a name and value. |
-| `ResetArgumentsAsync()` | `ValueTask` | Reset all arguments to their defaults. |
-| `AddOrUpdateArgumentAsync(name, newValue)` | `ValueTask` | Add or update an argument value. |
-| `InvokeShouldRender()` | `void` | Notify the story that it should re-render. |
-
-Each `IComponentParameter` in `Context.Parameters` exposes:
-
-| Member | Type | Description |
-|---|---|---|
-| `Name` | `string` | Parameter name. |
-| `Type` | `Type` | CLR type of the parameter. |
-| `TypeStructure` | `TypeStructure` | Nullability and generic structure of the parameter type. |
-| `Summary` | `MarkupString` | Summary description from XML documentation. |
-| `Required` | `bool` | Whether the parameter is required. |
-| `Control` | `ControlType` | UI control type used to edit this parameter. |
-| `DefaultValue` | `object?` | Default value of the parameter. |
-| `UpdateSummaryFromXmlDocCommentAsync()` | `ValueTask` | Refresh `Summary` from the XML doc comment file. |
-| `GetParameterTypeStrings()` | `IEnumerable<string>` | String representations of the parameter type. |
-
-**Usage notes:**
-- Subscribe to `Context.ArgumentChanged` / `ArgumentsReset` in `OnParametersSet` when a panel needs to re-render on argument updates; unsubscribe on `IDisposable.Dispose`.
-- Treat `Args` as read-only snapshots; mutate state via `AddOrUpdateArgumentAsync` instead of writing into the dictionary.
-- `Story` may be `null` before a story is selected — always null-check.
-
-## Step 5: Create the addon class
-
-Create a C# class implementing `IAddon` in the same folder:
+Create a C# class that implements `IAddon`, in the same folder.
 
 ```csharp
 using BlazingStory.Addons;
@@ -258,57 +268,71 @@ public class MyFeatureAddon : IAddon
 }
 ```
 
-**Key rules for the addon class:**
-- `order` controls position within each slot. Built-in addons use 100–900. Custom addons are typically placed **after** the built-ins (on the right), so `1000+` is the common choice. However, to place a custom addon **before** the built-ins (on the left), use a value **below 100**; to place it **between** specific built-ins, pick a value that fits the desired position within the 100–900 range.
-- `match` predicate controls visibility. `ViewMode` values: `Story`, `Docs`, `CustomPage`.
-- `AddPreviewDecorator` has no `order` or `match` — decorators are always active.
-- Omit `AddPanel`, `AddToolbarContent`, or `AddPreviewDecorator` calls for component types you are not using.
+**Rules for the addon class**
 
-## Step 6: Register the addon
+- The class must have a public parameterless constructor (`Register<TAddon>()` requires `new()`).
+- `match` decides on which pages the component appears. `ViewMode` has `Story`, `Docs`, and `CustomPage`. Return `true` to show it everywhere.
+- `order` decides the position. Lower values come first (left in the toolbar, earlier tabs in the panel). The built-in addons use these values.
 
-Open the `App.razor` (or equivalent) file that contains `<BlazingStoryApp>` and add the registration:
+  | Slot | Built-in addons and their `order` |
+  |---|---|
+  | Toolbar | Grid 100, Background 200, Measure 300, Outlines 400, Change Size 500, Vision Filter 600 |
+  | Panel | Controls 100, Actions 200, Accessibility 300 |
+
+  Use `1000` or more to place the addon after the built-ins. Use a value below `100` to place it first, or a value between two built-ins to place it between them.
+- `AddPreviewDecorator` has no `order` and no `match`. Decorators are always active.
+- Leave out the `Add...` calls for component types you do not use.
+
+## Step 6. Register the addon
+
+Open the file that contains `<BlazingStoryApp>` (usually `App.razor`) and register the addon in `OnInitialize`.
 
 ```razor
-<BlazingStoryApp OnInitialize="builder => builder.Addons.Register<MyFeatureAddon>()" />
+<BlazingStoryApp Assemblies="[typeof(App).Assembly]"
+                 OnInitialize="builder => builder.Addons.Register<MyFeatureAddon>()" />
 ```
 
-If `OnInitialize` already has content, extract it into a method:
+Keep the other parameters that are already there, such as `Assemblies` and `DefaultLayout`.
+
+If `OnInitialize` already has content, move it into a method. `Register` returns the store, so calls can also be chained.
 
 ```razor
-<BlazingStoryApp OnInitialize="Configure" />
+<BlazingStoryApp Assemblies="[typeof(App).Assembly]" OnInitialize="Configure" />
 
 @code {
-    private static void Configure(IBlazingStoryConfigurator builder)
+    private static void Configure(IBlazingStoryBuilder builder)
     {
-        builder.Addons.Register<ExistingAddon>();
-        builder.Addons.Register<MyFeatureAddon>();
+        builder.Addons
+            .Register<ExistingAddon>()
+            .Register<MyFeatureAddon>();
     }
 }
 ```
 
+`IBlazingStoryBuilder` is in the `BlazingStory.Configurations` namespace. The project templates import it in `_Imports.razor`. If it is not imported, add `@using BlazingStory.Configurations`. Also add `@using` for the namespace of the addon class.
+
+## Styling
+
+- Scoped CSS (`*.razor.css`) does **not** work in addon components.
+- For a few rules, use an inline `<style>` tag.
+- For a stylesheet, put a `.css` file under `wwwroot` and load it with `<ImportStyleSheet Href="..." Disabled="..." />` or a `<link>` tag. `ImportStyleSheet` adds the stylesheet while `Disabled` is `false`, and removes it when `Disabled` becomes `true`.
+- A preview decorator loads the stylesheet into the preview frame. Toolbar content and panels load it into the manager window. A stylesheet loaded in one window does not affect the other.
+- If the addon lives in a separate Razor class library, its static files are served at `_content/{AssemblyName}/...`, for example `./_content/MyAddonLibrary/css/overlay.css`.
+
 ## BlazingStory.ToolKit components
 
-Use these components (already available in the stories project) to keep the addon UI consistent with the built-in addons:
-
-| Component | Use for |
-|---|---|
-| `<IconButton Icon="SvgIconType.X" Active="..." OnClick="...">` | Toolbar toggle buttons |
-| `<PopupMenu><Trigger>...</Trigger><MenuItems>...</MenuItems></PopupMenu>` | Dropdown menus in toolbar |
-| `<MenuItem OnClick="..." Active="...">` | Menu items inside `<PopupMenu>` |
-| `<MenuItemDivider />` | Dividers between menu item groups |
-| `<Badge Text="..." />` | Count badges in panel titles |
-| `<ImportStyleSheet Href="..." />` | Load/unload a stylesheet conditionally |
-| `<ToolBar>`, `<TabButton>`, `<TabButtonGroup>` | Tab UIs inside panels |
-| `<Separator />`, `<Spacer />` | Toolbar spacing |
+The `BlazingStory.ToolKit` package has the same buttons, menus, icons, and badges that the built-in addons use (`IconButton`, `PopupMenu`, `MenuItem`, `Badge`, `ImportStyleSheet`, `TabButton`, and more). **Before you use any ToolKit component or an `SvgIconType` value, read [references/toolkit.md](references/toolkit.md).** It has the parameters of each component and the complete list of icons.
 
 ## Namespace reference
 
-Addon components and classes reference types from several BlazingStory packages. Add the matching `@using` (Razor) or `using` (C#) directive to each file that references the type. Namespace-per-type cheatsheet:
+Add the matching `@using` (Razor) or `using` (C#) directive to each file that uses the type.
 
-| Namespace | Types defined there |
+| Namespace | Types |
 |---|---|
-| `BlazingStory.Abstractions` | `IStory`, `IStoryContext`, `IComponentParameter` |
-| `BlazingStory.Addons` | `IAddon`, `IAddonBuilder`, `GlobalArguments`, `PanelTitle`, `ViewMode` |
+| `BlazingStory.Abstractions` | `IStory`, `IStoryContext`, `IComponentParameter`, `TypeStructure`, `AsyncEventHandler` |
+| `BlazingStory.Addons` | `IAddon`, `IAddonBuilder`, `IAddonStore`, `GlobalArguments`, `PanelTitle`, `ViewMode` |
+| `BlazingStory.Configurations` | `IBlazingStoryBuilder` |
+| `BlazingStory.Types` | `ControlType` |
 | `BlazingStory.ToolKit.Buttons` | `IconButton`, `ToggleButton`, `SquareButton`, `CornerButton`, `ResetButton` |
 | `BlazingStory.ToolKit.Icons` | `SvgIconType`, `SvgIcon`, `Badge` |
 | `BlazingStory.ToolKit.Menus` | `PopupMenu`, `MenuItem`, `MenuItemDivider` |
@@ -316,17 +340,19 @@ Addon components and classes reference types from several BlazingStory packages.
 | `BlazingStory.ToolKit.ToolBar` | `ToolBar`, `TabButton`, `TabButtonGroup`, `Separator`, `Spacer` |
 | `BlazingStory.ToolKit.Inputs` | `ColorInput`, `NumberInput`, `TextArea`, `Select`, `RadioGroup`, `NullInputRadio` |
 
-Rules of thumb:
-- Toolbar content components typically need `@using BlazingStory.Addons`, plus ToolKit namespaces for whichever UI components are used (e.g., `Buttons` + `Icons` for `<IconButton Icon="SvgIconType.X" />`).
-- Panel components typically need `@using BlazingStory.Abstractions` (for `IStory`) and `@using BlazingStory.Addons` (for `<PanelTitle>`).
-- Preview decorator components need `@using BlazingStory.Abstractions` only when they consume the `IStory` cascading parameter.
-- Addon classes (C#) need `using BlazingStory.Addons;` (for `IAddon`, `IAddonBuilder`, `ViewMode`).
+Rules of thumb.
 
-## Step 7: Verify
+- Toolbar content usually needs `BlazingStory.Addons`, plus the ToolKit namespaces of the components it uses (for example `Buttons` and `Icons` for `<IconButton Icon="SvgIconType.X" />`).
+- Panels usually need `BlazingStory.Abstractions` (for `IStory`) and `BlazingStory.Addons` (for `<PanelTitle>` and `ViewMode`).
+- Preview decorators need `BlazingStory.Abstractions` only when they use `IStory`, and `BlazingStory.Addons` only when they use `ViewMode`.
+- Addon classes need `using BlazingStory.Addons;`.
 
-After creating all files, summarize:
-- Files created (component(s), addon class)
-- Which slots are registered (toolbar / panel / decorator) and their `order`
-- The `ViewMode` match logic applied
-- The registration line added to `App.razor`
-- Any assumptions made (e.g., localStorage persistence omitted for simplicity)
+## Step 7. Verify
+
+After creating all files, briefly report the following.
+
+- The files you created (components and addon class)
+- The slots you registered (toolbar, panel, decorator) and their `order`
+- The `ViewMode` match logic, and whether the decorator checks `HostViewMode`
+- The registration you added to `App.razor`
+- Assumptions you made, such as leaving out `localStorage` persistence
