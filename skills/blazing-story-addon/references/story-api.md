@@ -1,6 +1,6 @@
-# Story API for panels and preview decorators
+# Story API for addon components
 
-Read this when a panel or a preview decorator uses the `IStory` cascading parameter beyond `Title` and `Name`, for example to list parameters or to follow argument changes.
+Read this when a panel or a preview decorator uses the `IStory` cascading parameter beyond `Title` and `Name`, for example to list parameters or to follow argument changes. Also read it when an item label or a toolbar content uses `INavigationItem`.
 
 Panels and preview decorators receive the current story as `IStory?` (in `BlazingStory.Abstractions`).
 
@@ -13,6 +13,7 @@ Panels and preview decorators receive the current story as `IStory?` (in `Blazin
 | `StoriesRazorDescriptor` | `StoriesRazorDescriptor` | Descriptor of the `.stories.razor` component that defines this story |
 | `Context` | `IStoryContext` | Arguments and parameters of the story (see below) |
 | `NavigationPath` | `string` | Unique path of the story, such as `"examples-ui-button--primary"`. Use it as a key for the story. |
+| `Tags` | `IReadOnlyList<string>` | Tags of the story, such as `"beta"` (since v1.0.0-preview.104). They include the tags inherited from `<Stories>`, without the tags removed with `!`. |
 
 `IStory.Context` is an `IStoryContext`.
 
@@ -51,3 +52,18 @@ Each `IComponentParameter` in `Context.Parameters` has these members.
 - Treat `Args` as read-only. Change values with `AddOrUpdateArgumentAsync`.
 - `Story` may be `null` before a story is selected. Always check for `null`.
 
+# `INavigationItem`
+
+Since v1.0.0-preview.104. An `INavigationItem` (in `BlazingStory.Abstractions`) is one item of the sidebar tree. An item label receives it as the `Item` parameter. A toolbar content can receive the item of the current page as a cascading parameter.
+
+| Member | Type | Description |
+|---|---|---|
+| `Type` | `NavigationItemType` | Kind of the item. `Container` (a folder), `Component`, `Story`, `Docs`, or `CustomPage` |
+| `Caption` | `string` | The text shown in the sidebar, such as `"Primary"` |
+| `NavigationPath` | `string` | Path of the item, such as `"examples-button--primary"`. For a story, a Docs page, or a custom page, it is also the ID in the story index. |
+| `Tags` | `IReadOnlyList<string>` | Tags of the item. A component and its Docs page have the tags of `<Stories>`. A story has its own resolved tags. |
+| `Parent` | `INavigationItem?` | The parent item, or `null` at the top level |
+| `Story` | `IStory?` | The story, or `null` when the item is not a story |
+| `ComponentType` | `Type?` | Type of the target UI component, or `null` for a folder or a custom page |
+
+`NavigationItemType` is in the `BlazingStory.Abstractions` namespace since v1.0.0-preview.104. Before that, it was in `BlazingStory.Internals.Models`.

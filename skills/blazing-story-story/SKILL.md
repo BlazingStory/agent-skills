@@ -1,9 +1,9 @@
 ---
 name: blazing-story-story
-description: Implement or update a Blazing Story story file (.stories.razor) for a Blazor UI component. Use when the user says "create a story for component X", "add stories for X", or asks to add story variants, change <ArgType> or <Arg> settings, hide a parameter from the Controls panel, or set a story layout in a Blazing Story (.NET / Blazor / Storybook) project.
+description: Implement or update a Blazing Story story file (.stories.razor) for a Blazor UI component. Use when the user says "create a story for component X", "add stories for X", or asks to add story variants, change <ArgType> or <Arg> settings, hide a parameter from the Controls panel, set a story layout, or add tags (badges such as "beta" or "deprecated") to stories in a Blazing Story (.NET / Blazor / Storybook) project.
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory NuGet packages. Covers features up to Blazing Story v1.0.0-preview.103, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory NuGet packages. Covers features up to Blazing Story v1.0.0-preview.104, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -43,6 +43,7 @@ Search the workspace for the `.razor` file of the component (for example `Button
 - `EventCallback` and `EventCallback<T>` parameters. The Actions panel logs them automatically, so the story does not need to do anything for them.
 - Enum types used by parameters, and how many values each one has.
 - Parameters that conflict with each other, such as `Content` and `ChildContent`. One of them may be a candidate for `Hidden="true"`.
+- Whether the component class has the `[Obsolete]` attribute (see "Tags" below).
 
 ## Step 3. Locate the stories project
 
@@ -111,6 +112,31 @@ Use the following structure.
       <Description>Shows the button when the user cannot click it.</Description>
       ...
   ```
+
+### Tags
+
+Since v1.0.0-preview.104, `<Stories>` and `<Story>` have a `Tags` parameter. Some tags appear as badges next to the items in the sidebar and in the toolbar.
+
+```razor
+<Stories TComponent="Button" Tags="beta, version:1.2.0">
+    <Story Name="Default">...</Story>
+    <Story Name="Primary" Tags="!beta, new">...</Story>
+</Stories>
+```
+
+- `Tags` is one string of comma-separated tags. Do not write a collection such as `@(["beta"])`.
+- A story inherits the tags of its `<Stories>`. A tag that starts with `!` removes an inherited tag. In the example above, "Primary" has `version:1.2.0` and `new`.
+- These tags show a badge by default. `new`, `alpha`, `beta`, `rc`, `experimental`, `deprecated`, `outdated`, `danger`, `code-only`, and any tag that starts with `version:` or `v:` (the badge shows the part after the colon). Other tags are allowed, but they show no badge.
+- If the component class has the `[Obsolete]` attribute, Blazing Story adds the `deprecated` tag by itself. Do not add it by hand. `Tags="!deprecated"` removes it.
+- A stories file for an obsolete component gets the C# warning CS0618. Put these lines at the top of the file, after the `@attribute` and `@using` lines, to suppress it.
+
+  ```razor
+  @{
+  #pragma warning disable CS0618
+  }
+  ```
+
+Add tags only when the user asks for them, or when the component clearly has such a status (for example, its documentation comment says it is experimental). Do not invent tags.
 
 ### `<Arguments>` and `<Arg>`
 
@@ -236,5 +262,6 @@ After writing the file, briefly report the following.
 - The path of the created file
 - The stories you added, and which parameter variants each one covers
 - The `<ArgType>` settings you applied (`Control`, `Hidden`, `DefaultValue`, custom controllers)
+- The tags you added, if any, and the CS0618 suppression for an obsolete component
 - Assumptions you made, such as the chosen `Layout` or optional parameters you left out
 - Anything the developer must do, such as adding the assembly to `Assemblies` of `<BlazingStoryApp>`

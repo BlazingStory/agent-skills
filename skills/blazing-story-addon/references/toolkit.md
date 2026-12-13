@@ -9,6 +9,7 @@ Use these components to make the addon look like the built-in addons. The storie
 | `<MenuItem>` | `BlazingStory.ToolKit.Menus` | `OnClick`, `Active`, child content | Items inside `<PopupMenu>` |
 | `<MenuItemDivider />` | `BlazingStory.ToolKit.Menus` | | A line between groups of menu items |
 | `<Badge>` | `BlazingStory.ToolKit.Icons` | `Text` | Count badges, usually inside `<PanelTitle>` |
+| `<ColorBadge>` | `BlazingStory.ToolKit.Icons` | `Text` (required), `Color`, `Title` | Small colored status labels, such as in an item label (since v1.0.0-preview.104) |
 | `<ImportStyleSheet>` | `BlazingStory.ToolKit.Styles` | `Href`, `Disabled` | Loading or unloading a stylesheet |
 | `<ToolBar>`, `<TabButtonGroup>`, `<TabButton>` | `BlazingStory.ToolKit.ToolBar` | `TabButton` has `Active`, `OnClick` | Tab UIs inside a panel |
 | `<Separator />`, `<Spacer />` | `BlazingStory.ToolKit.ToolBar` | | Spacing in a toolbar |
@@ -57,4 +58,23 @@ The menu closes by itself when an item is clicked.
 @using BlazingStory.ToolKit.Icons
 
 <PanelTitle>My Log <Badge Text="@_count.ToString()" /></PanelTitle>
+```
+
+## Color badge
+
+`ColorBadge` (since v1.0.0-preview.104) is a small rounded label with a colored background. It is not the same as `Badge`, which shows a count in a panel title. The built-in tag badges in the sidebar and the toolbar use `ColorBadge`.
+
+- `Text` is the text of the badge.
+- `Color` is a `BadgeColor` (in `BlazingStory.ToolKit.Icons`). This is the **complete list** of its values. `Grey`, `Green`, `Turquoise`, `Blue`, `Purple`, `Pink`, `Red`, `Orange`, `Yellow`. The default is `Grey`.
+- `Title` is the tooltip, or `null` for no tooltip.
+- The badge changes its colors for the light and the dark color schemes by itself, so you do not need to style it.
+- Several `ColorBadge`s in a row have no space between them. Put them in a container with a gap.
+
+```razor
+@using BlazingStory.ToolKit.Icons
+
+<span style="display: inline-flex; gap: 4px;">
+    <ColorBadge Text="Beta" Color="BadgeColor.Purple" />
+    <ColorBadge Text="Internal" Color="BadgeColor.Grey" Title="Only for the team" />
+</span>
 ```

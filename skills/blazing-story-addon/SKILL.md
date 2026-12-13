@@ -1,9 +1,9 @@
 ---
 name: blazing-story-addon
-description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, or a preview decorator that injects CSS or JavaScript into the story preview (IAddon, GlobalArguments, BlazingStory.ToolKit).
+description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, a preview decorator that injects CSS or JavaScript into the story preview, or a label such as a badge next to the items of the sidebar (IAddon, GlobalArguments, IItemLabel, BlazingStory.ToolKit).
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.103, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.104, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -35,7 +35,7 @@ Relax this policy only when there is really no other way.
 Read this first. It explains where each part of an addon runs.
 
 - A Blazing Story app has two windows. The **manager window** shows the sidebar, the toolbar, and the addon panel. The **preview frame** is an `<iframe>` inside it that renders the story. The canvas page shows one preview frame, and a Docs page shows one preview frame for each story.
-- **Toolbar content** and **panels** run in the manager window.
+- **Toolbar content**, **panels**, and **item labels** run in the manager window. An item label is a small component, such as a badge, next to the caption of an item in the sidebar.
 - **Preview decorators** run in the preview frame, next to the story.
 - The manager window and the preview frame do not share objects. A toolbar content component sends state to the preview frame through "global arguments". Blazing Story puts them into the URL of the preview frame, so every value arrives in the preview frame as a string.
 
@@ -53,7 +53,7 @@ A panel and a preview decorator cannot share a C# object or service either. On B
 
 From the user's request (or the argument, when the skill is run as a slash command), find out the following.
 
-- **What UI to add.** A toolbar button or toggle, a popup menu, a panel tab, a preview decorator, or a combination.
+- **What UI to add.** A toolbar button or toggle, a popup menu, a panel tab, a preview decorator, a label next to the items of the sidebar, or a combination.
 - **What behavior is needed.** Toggle state, CSS injection, JavaScript calls, panel content, and so on.
 - **Which pages need it.** The canvas page of a story (`ViewMode.Story`), Docs pages (`ViewMode.Docs`), custom pages (`ViewMode.CustomPage`).
 - **Whether the toolbar must affect the preview frame.** If so, you need a toolbar content component and a preview decorator that share global arguments.
@@ -68,13 +68,14 @@ Check the version of the `BlazingStory` package in the project file of the stori
 
 ## Step 3. Decide which components to create
 
-An addon can have up to three kinds of Razor components.
+An addon can have up to four kinds of Razor components.
 
 | Component type | Runs in | Create it when |
 |---|---|---|
 | **Toolbar content** | Manager window | You need a button, toggle, or menu in the toolbar above the canvas |
 | **Panel** | Manager window | You need a new tab in the addon panel below the canvas |
 | **Preview decorator** | Preview frame | You need to inject CSS or JavaScript into the preview frame, or react to toolbar state there |
+| **Item label** (since v1.0.0-preview.104) | Manager window | You need a badge or other small mark next to the caption of some items in the sidebar tree, the search results, and the history |
 
 Create only the components you need. A simple toggle that adds CSS needs only toolbar content and a preview decorator.
 
@@ -91,7 +92,8 @@ MyApp.Stories/
         ├── MyFeatureAddon.cs
         ├── MyFeatureToolbarContent.razor
         ├── MyFeaturePanel.razor             (if needed)
-        └── MyFeaturePreviewDecorator.razor  (if needed)
+        ├── MyFeaturePreviewDecorator.razor  (if needed)
+        └── MyFeatureItemLabel.razor         (if needed)
 ```
 
 A stylesheet for the addon goes under the `wwwroot` folder of the project, not into this folder (see "Styling").
@@ -135,6 +137,7 @@ It receives a mutable `GlobalArguments` object as a cascading parameter (no name
 - The values travel in the URL of the preview frame. Keep them short. Do not put large data into them.
 - To keep the state after a page reload, save it in `localStorage` through `IJSRuntime`, as the built-in addons do.
 - Use the ToolKit components (see below) so that the addon looks like the built-in ones.
+- Since v1.0.0-preview.104, toolbar content can also receive the sidebar item of the current page with `[CascadingParameter] public INavigationItem? NavigationItem { get; set; }`. It is `null` on pages without an item. See [references/story-api.md](references/story-api.md) for `INavigationItem`.
 
 ---
 
@@ -244,9 +247,37 @@ Example that injects a `<style>` when the toolbar toggle is on.
 - For side effects that need JavaScript, inject `IJSRuntime`, import an ES module with `import`, and call it from `OnAfterRenderAsync`. Dispose the module reference in `DisposeAsync`, and make that safe when the import failed.
 - Scoped CSS is **not supported**. Use an inline `<style>` tag or `<ImportStyleSheet>`.
 
+---
+
+### Item label component
+
+Since v1.0.0-preview.104. It is rendered next to the caption of each sidebar item for which its `match` function returns `true` (see Step 5). It implements `IItemLabel` (in `BlazingStory.Addons`), and receives the item and the place where it is rendered.
+
+```razor
+@using BlazingStory.Abstractions
+@using BlazingStory.Addons
+@using BlazingStory.ToolKit.Icons
+@implements IItemLabel
+
+<ColorBadge Text="Internal" Color="BadgeColor.Grey" />
+
+@code {
+    [Parameter] public INavigationItem Item { get; set; } = default!;
+    [Parameter] public ItemLabelLocation Location { get; set; }
+}
+```
+
+**Rules for item labels**
+
+- Both `Item` and `Location` must have `[Parameter]`. The compiler does not check it, and a missing `[Parameter]` fails at run time.
+- `Location` is `ItemLabelLocation.NavigationTree` in the sidebar tree, and `ItemLabelLocation.NavigationList` in the search results and the history.
+- `Item` is an `INavigationItem`. It can be a folder, a component, a Docs page, a story, or a custom page. Read [references/story-api.md](references/story-api.md) for its members.
+- Keep the label small, such as one `ColorBadge` (see [references/toolkit.md](references/toolkit.md)). Scoped CSS is **not supported**.
+- The built-in Tag Badges addon uses an item label and a toolbar content that reads `INavigationItem`. See https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory.Addons.BuiltIns/TagBadges
+
 ### `IStory` reference
 
-Panels and preview decorators receive the current story as `IStory?` (in `BlazingStory.Abstractions`). `Story.Title` and `Story.Name` are the title of the stories container and the story name. **Before you use any other member (for example `Context.Args`, `Context.Parameters`, or the argument change events), read [references/story-api.md](references/story-api.md).**
+Panels and preview decorators receive the current story as `IStory?` (in `BlazingStory.Abstractions`). `Story.Title` and `Story.Name` are the title of the stories container and the story name. **Before you use any other member (for example `Tags`, `Context.Args`, `Context.Parameters`, or the argument change events), read [references/story-api.md](references/story-api.md).**
 
 ## Step 5. Create the addon class
 
@@ -266,6 +297,8 @@ public class MyFeatureAddon : IAddon
         builder.AddPanel<MyFeaturePanel>(order: 1000,
             match: viewMode => viewMode == ViewMode.Story);
         builder.AddPreviewDecorator<MyFeaturePreviewDecorator>();
+        builder.AddItemLabel<MyFeatureItemLabel>(order: 1000,
+            match: (item, location) => item.Tags.Contains("internal"));
     }
 }
 ```
@@ -278,11 +311,14 @@ public class MyFeatureAddon : IAddon
 
   | Slot | Built-in addons and their `order` |
   |---|---|
-  | Toolbar | Grid 100, Background 200, Measure 300, Outlines 400, Change Size 500, Vision Filter 600 |
+  | Toolbar | Grid 100, Background 200, Measure 300, Outlines 400, Change Size 500, Vision Filter 600, Tag Badges 900 |
   | Panel | Controls 100, Actions 200, Accessibility 300 |
+  | Item label | Tag Badges 100 |
 
   Use `1000` or more to place the addon after the built-ins. Use a value below `100` to place it first, or a value between two built-ins to place it between them.
 - `AddPreviewDecorator` has no `order` and no `match`. Decorators are always active.
+- `AddItemLabel<TComponent>(order, match)` (since v1.0.0-preview.104) takes a `match` of type `Func<INavigationItem, ItemLabelLocation, bool>`, not a `ViewMode`. Blazing Story calls it for every item of the sidebar, including the items inside collapsed folders. Keep it cheap, for example a check of `item.Tags` or `item.Type`.
+- The `match` of `AddItemLabel` cannot read services. If the label depends on settings, return `true` for every item that may need it. Then read the settings in the component, and render nothing when there is nothing to show.
 - Leave out the `Add...` calls for component types you do not use.
 
 ## Step 6. Register the addon
@@ -323,7 +359,7 @@ If `OnInitialize` already has content, move it into a method. `Register` returns
 
 ## BlazingStory.ToolKit components
 
-The `BlazingStory.ToolKit` package has the same buttons, menus, icons, and badges that the built-in addons use (`IconButton`, `PopupMenu`, `MenuItem`, `Badge`, `ImportStyleSheet`, `TabButton`, and more). **Before you use any ToolKit component or an `SvgIconType` value, read [references/toolkit.md](references/toolkit.md).** It has the parameters of each component and the complete list of icons.
+The `BlazingStory.ToolKit` package has the same buttons, menus, icons, and badges that the built-in addons use (`IconButton`, `PopupMenu`, `MenuItem`, `Badge`, `ColorBadge`, `ImportStyleSheet`, `TabButton`, and more). **Before you use any ToolKit component or an `SvgIconType` value, read [references/toolkit.md](references/toolkit.md).** It has the parameters of each component and the complete list of icons.
 
 ## Namespace reference
 
@@ -331,12 +367,12 @@ Add the matching `@using` (Razor) or `using` (C#) directive to each file that us
 
 | Namespace | Types |
 |---|---|
-| `BlazingStory.Abstractions` | `IStory`, `IStoryContext`, `IComponentParameter`, `TypeStructure`, `AsyncEventHandler` |
-| `BlazingStory.Addons` | `IAddon`, `IAddonBuilder`, `IAddonStore`, `GlobalArguments`, `PanelTitle`, `ViewMode` |
+| `BlazingStory.Abstractions` | `IStory`, `IStoryContext`, `IComponentParameter`, `TypeStructure`, `AsyncEventHandler`, `INavigationItem`, `NavigationItemType` |
+| `BlazingStory.Addons` | `IAddon`, `IAddonBuilder`, `IAddonStore`, `GlobalArguments`, `PanelTitle`, `ViewMode`, `IItemLabel`, `ItemLabelLocation` |
 | `BlazingStory.Configurations` | `IBlazingStoryBuilder` |
 | `BlazingStory.Types` | `ControlType` |
 | `BlazingStory.ToolKit.Buttons` | `IconButton`, `ToggleButton`, `SquareButton`, `CornerButton`, `ResetButton` |
-| `BlazingStory.ToolKit.Icons` | `SvgIconType`, `SvgIcon`, `Badge` |
+| `BlazingStory.ToolKit.Icons` | `SvgIconType`, `SvgIcon`, `Badge`, `ColorBadge`, `BadgeColor` |
 | `BlazingStory.ToolKit.Menus` | `PopupMenu`, `MenuItem`, `MenuItemDivider` |
 | `BlazingStory.ToolKit.Styles` | `ImportStyleSheet` |
 | `BlazingStory.ToolKit.ToolBar` | `ToolBar`, `TabButton`, `TabButtonGroup`, `Separator`, `Spacer` |
@@ -347,6 +383,7 @@ Rules of thumb.
 - Toolbar content usually needs `BlazingStory.Addons`, plus the ToolKit namespaces of the components it uses (for example `Buttons` and `Icons` for `<IconButton Icon="SvgIconType.X" />`).
 - Panels usually need `BlazingStory.Abstractions` (for `IStory`) and `BlazingStory.Addons` (for `<PanelTitle>` and `ViewMode`).
 - Preview decorators need `BlazingStory.Abstractions` only when they use `IStory`, and `BlazingStory.Addons` only when they use `ViewMode`.
+- Item labels need `BlazingStory.Abstractions` (for `INavigationItem`) and `BlazingStory.Addons` (for `IItemLabel` and `ItemLabelLocation`). Addon classes that register an item label also need `BlazingStory.Abstractions` when the `match` lambda names `NavigationItemType`.
 - Addon classes need `using BlazingStory.Addons;`.
 
 ## Step 7. Verify
@@ -354,7 +391,7 @@ Rules of thumb.
 After creating all files, briefly report the following.
 
 - The files you created (components and addon class)
-- The slots you registered (toolbar, panel, decorator) and their `order`
-- The `ViewMode` match logic, and whether the decorator checks `HostViewMode`
+- The slots you registered (toolbar, panel, decorator, item label) and their `order`
+- The `ViewMode` match logic, the `match` logic of an item label, and whether the decorator checks `HostViewMode`
 - The registration you added to `App.razor`
 - Assumptions you made, such as leaving out `localStorage` persistence
