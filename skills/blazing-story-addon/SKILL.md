@@ -47,6 +47,8 @@ Read this first. It explains where each part of an addon runs.
                   dictionary (IReadOnlyDictionary<string, string>) and re-renders.
 ```
 
+A panel and a preview decorator cannot share a C# object or service either. On Blazor WebAssembly, the preview frame runs its own Blazor runtime. If a panel must show data from the preview frame, the two must talk with `postMessage`. The preview frame is not always there (for example, while the browser tab is hidden), so the panel must not wait for it or ask it again and again. Let the decorator send its data by itself when it renders, and let the panel ignore errors when the frame is missing. The built-in Accessibility addon works this way. See https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory.Addons.BuiltIns/Panel/Accessibility
+
 ## Step 1. Understand the requirements
 
 From the user's request (or the argument, when the skill is run as a slash command), find out the following.
@@ -236,9 +238,9 @@ Example that injects a `<style>` when the toolbar toggle is on.
 **Rules for preview decorators**
 
 - Values in `Globals` and `Args` are strings. Parse them yourself.
-- `AddPreviewDecorator` has no `match` parameter. A decorator runs in every preview frame, both on the canvas page and on Docs pages (one frame for each story). If it should work only on the canvas page, check `HostViewMode == ViewMode.Story`.
+- `AddPreviewDecorator` has no `match` parameter. A decorator runs in every preview frame, both on the canvas page and on Docs pages (one frame for each story), and also in a frame opened in a new tab. Before heavy work, such as loading a large script or scanning the DOM, check `HostViewMode == ViewMode.Story` so that the work runs only on the canvas page.
 - The same preview frame can move between a Docs page and the canvas page without reloading. `HostViewMode` then changes and the decorator renders again. React to the change in `OnParametersSet` or `OnParametersSetAsync`, not only in `OnInitialized`.
-- The decorator renders again when the story, its arguments, or the global arguments change. Keep the render cheap, and skip work when the value you care about did not change.
+- The decorator renders again when the story, `Args`, `Globals`, or `HostViewMode` changes, and sometimes also when nothing changed. Do not assume that one render means one change. Keep the render cheap, start side effects only when the value you care about really changed, and debounce work that may be requested many times in a row.
 - For side effects that need JavaScript, inject `IJSRuntime`, import an ES module with `import`, and call it from `OnAfterRenderAsync`. Dispose the module reference in `DisposeAsync`, and make that safe when the import failed.
 - Scoped CSS is **not supported**. Use an inline `<style>` tag or `<ImportStyleSheet>`.
 
