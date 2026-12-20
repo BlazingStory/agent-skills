@@ -5,8 +5,10 @@ Use these components to make the addon look like the built-in addons. The storie
 | Component | Namespace | Parameters | Use for |
 |---|---|---|---|
 | `<IconButton>` | `BlazingStory.ToolKit.Buttons` | `Icon`, `Title`, `Text`, `Active`, `OnClick`, `Href`, `Target`, `Class`, `FlagStyle` | Toolbar buttons and toggles |
-| `<PopupMenu>` | `BlazingStory.ToolKit.Menus` | `Trigger`, `MenuItems`, `MarginTop`, `Class` | Dropdown menus in the toolbar |
-| `<MenuItem>` | `BlazingStory.ToolKit.Menus` | `OnClick`, `Active`, child content | Items inside `<PopupMenu>` |
+| `<SquareButton>` | `BlazingStory.ToolKit.Buttons` | `OnClick`, `ButtonStyle` (`Default` or `Slim`), `Href`, `Target`, `Disabled` (since v1.0.0-preview.105), child content | Buttons with a caption, such as in a panel |
+| `<BasicButton>` | `BlazingStory.ToolKit.Buttons` | `OnClick`, `Title`, `Href`, `Target`, `Class`, `Disabled` (since v1.0.0-preview.105), child content | A plain button or link with dimmed text and no frame |
+| `<PopupMenu>` | `BlazingStory.ToolKit.Menus` | `Trigger`, `MenuItems`, `MarginTop`, `CloseOnClick` (since v1.0.0-preview.105), `Class` | Dropdown menus in the toolbar |
+| `<MenuItem>` | `BlazingStory.ToolKit.Menus` | `OnClick`, `Active`, `Icon` (since v1.0.0-preview.105), child content | Items inside `<PopupMenu>` |
 | `<MenuItemDivider />` | `BlazingStory.ToolKit.Menus` | | A line between groups of menu items |
 | `<Badge>` | `BlazingStory.ToolKit.Icons` | `Text` | Count badges, usually inside `<PanelTitle>` |
 | `<ColorBadge>` | `BlazingStory.ToolKit.Icons` | `Text` (required), `Color`, `Title` | Small colored status labels, such as in an item label (since v1.0.0-preview.104) |
@@ -14,9 +16,9 @@ Use these components to make the addon look like the built-in addons. The storie
 | `<ToolBar>`, `<TabButtonGroup>`, `<TabButton>` | `BlazingStory.ToolKit.ToolBar` | `TabButton` has `Active`, `OnClick` | Tab UIs inside a panel |
 | `<Separator />`, `<Spacer />` | `BlazingStory.ToolKit.ToolBar` | | Spacing in a toolbar |
 
-`SvgIconType` (in `BlazingStory.ToolKit.Icons`) is the icon of `IconButton` and `SvgIcon`. This is the **complete list** of its values. Do not invent other names.
+`SvgIconType` (in `BlazingStory.ToolKit.Icons`) is the icon of `IconButton`, `SvgIcon`, and `MenuItem`. This is the **complete list** of its values. Do not invent other names.
 
-`Folder`, `Component`, `Document`, `BookmarkHollow`, `ExpandAll`, `CollapseAll`, `Gear`, `Find`, `NavigationBack`, `TrashCan`, `Reload`, `ZoomIn`, `ZoomOut`, `ZoomReset`, `Background`, `Grid`, `ChangeSize`, `Swap`, `Measure`, `Outlines`, `Accessibility`, `ResetOption`, `Reset`, `Chevron`, `Exchange`, `Close`, `CircleClose`, `RightSidePane`, `BottomSidePane`, `OpenNewTab`, `Link`, `FullScreen`, `Check`, `Sidebar`, `CircleInfo`, `ReleaseNotes`, `KeyboardShortcuts`, `GitHub`
+`Folder`, `Component`, `Document`, `BookmarkHollow`, `ExpandAll`, `CollapseAll`, `Gear`, `Find`, `NavigationBack`, `TrashCan`, `Reload`, `ZoomIn`, `ZoomOut`, `ZoomReset`, `Background`, `Grid`, `ChangeSize`, `Swap`, `Measure`, `Outlines`, `Accessibility`, `ResetOption`, `Reset`, `Chevron`, `Exchange`, `Close`, `CircleClose`, `RightSidePane`, `BottomSidePane`, `OpenNewTab`, `Link`, `FullScreen`, `Check`, `Sidebar`, `CircleInfo`, `ReleaseNotes`, `KeyboardShortcuts`, `GitHub`, and since v1.0.0-preview.105, `Filter`, `Sweep`, `SelectAll`, `Ban`
 
 If no icon fits, use `IconButton` with `Text`, or write your own button markup.
 
@@ -49,7 +51,13 @@ This is how the built-in Background addon builds its menu.
 }
 ```
 
-The menu closes by itself when an item is clicked.
+The menu closes by itself when an item is clicked. To keep it open, for example for a menu of checkboxes, set `CloseOnClick="false"` on `<PopupMenu>` (since v1.0.0-preview.105). Do not stop the click event in each item for this. The menu still closes on a click outside it and on the Esc key.
+
+To show an icon before the text of an item, set `Icon` of `<MenuItem>` (since v1.0.0-preview.105), such as `<MenuItem Icon="SvgIconType.Check">`. Do not put an `<SvgIcon>` in the child content by hand.
+
+## Disabled buttons
+
+`Disabled` of `<SquareButton>` and `<BasicButton>` (since v1.0.0-preview.105) renders a disabled `<button>`. It is ignored when `Href` is set, because the button is then rendered as a link.
 
 ## Badge in a panel title
 

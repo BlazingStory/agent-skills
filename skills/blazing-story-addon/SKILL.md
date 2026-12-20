@@ -3,7 +3,7 @@ name: blazing-story-addon
 description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, a preview decorator that injects CSS or JavaScript into the story preview, or a label such as a badge next to the items of the sidebar (IAddon, GlobalArguments, IItemLabel, BlazingStory.ToolKit).
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.104, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.105, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -371,7 +371,7 @@ Add the matching `@using` (Razor) or `using` (C#) directive to each file that us
 | `BlazingStory.Addons` | `IAddon`, `IAddonBuilder`, `IAddonStore`, `GlobalArguments`, `PanelTitle`, `ViewMode`, `IItemLabel`, `ItemLabelLocation` |
 | `BlazingStory.Configurations` | `IBlazingStoryBuilder` |
 | `BlazingStory.Types` | `ControlType` |
-| `BlazingStory.ToolKit.Buttons` | `IconButton`, `ToggleButton`, `SquareButton`, `CornerButton`, `ResetButton` |
+| `BlazingStory.ToolKit.Buttons` | `IconButton`, `ToggleButton`, `SquareButton`, `BasicButton`, `CornerButton`, `ResetButton` |
 | `BlazingStory.ToolKit.Icons` | `SvgIconType`, `SvgIcon`, `Badge`, `ColorBadge`, `BadgeColor` |
 | `BlazingStory.ToolKit.Menus` | `PopupMenu`, `MenuItem`, `MenuItemDivider` |
 | `BlazingStory.ToolKit.Styles` | `ImportStyleSheet` |

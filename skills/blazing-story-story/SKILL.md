@@ -1,9 +1,9 @@
 ---
 name: blazing-story-story
-description: Implement or update a Blazing Story story file (.stories.razor) for a Blazor UI component. Use when the user says "create a story for component X", "add stories for X", or asks to add story variants, change <ArgType> or <Arg> settings, hide a parameter from the Controls panel, set a story layout, or add tags (badges such as "beta" or "deprecated") to stories in a Blazing Story (.NET / Blazor / Storybook) project.
+description: Implement or update a Blazing Story story file (.stories.razor) for a Blazor UI component. Use when the user says "create a story for component X", "add stories for X", or asks to add story variants, change <ArgType> or <Arg> settings, hide a parameter from the Controls panel, set a story layout, or add tags (badges such as "beta" or "deprecated", or names to filter the sidebar by) to stories in a Blazing Story (.NET / Blazor / Storybook) project.
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory NuGet packages. Covers features up to Blazing Story v1.0.0-preview.104, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory NuGet packages. Covers features up to Blazing Story v1.0.0-preview.105, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -120,28 +120,17 @@ Use the following structure.
 
 ### Tags
 
-Since v1.0.0-preview.104, `<Stories>` and `<Story>` have a `Tags` parameter. Some tags appear as badges next to the items in the sidebar and in the toolbar.
+Since v1.0.0-preview.104, `<Stories>` and `<Story>` have a `Tags` parameter. Some tags appear as badges in the sidebar and the toolbar, and since v1.0.0-preview.105 every tag can filter the sidebar.
+
+Add tags only when the user asks for them, or when the component clearly has such a status (for example, its documentation comment says it is experimental). Do not invent tags. **Before you write a `Tags` parameter, read [references/tags.md](references/tags.md).**
+
+If the component class has the `[Obsolete]` attribute, Blazing Story adds the `deprecated` tag by itself, so do not add it by hand. The stories file for it gets the C# warning CS0618. Put these lines at the top of the file, after the `@attribute` and `@using` lines, to suppress it.
 
 ```razor
-<Stories TComponent="Button" Tags="beta, version:1.2.0">
-    <Story Name="Default">...</Story>
-    <Story Name="Primary" Tags="!beta, new">...</Story>
-</Stories>
+@{
+#pragma warning disable CS0618
+}
 ```
-
-- `Tags` is one string of comma-separated tags. Do not write a collection such as `@(["beta"])`.
-- A story inherits the tags of its `<Stories>`. A tag that starts with `!` removes an inherited tag. In the example above, "Primary" has `version:1.2.0` and `new`.
-- These tags show a badge by default. `new`, `alpha`, `beta`, `rc`, `experimental`, `deprecated`, `outdated`, `danger`, `code-only`, and any tag that starts with `version:` or `v:` (the badge shows the part after the colon). Other tags are allowed, but they show no badge.
-- If the component class has the `[Obsolete]` attribute, Blazing Story adds the `deprecated` tag by itself. Do not add it by hand. `Tags="!deprecated"` removes it.
-- A stories file for an obsolete component gets the C# warning CS0618. Put these lines at the top of the file, after the `@attribute` and `@using` lines, to suppress it.
-
-  ```razor
-  @{
-  #pragma warning disable CS0618
-  }
-  ```
-
-Add tags only when the user asks for them, or when the component clearly has such a status (for example, its documentation comment says it is experimental). Do not invent tags.
 
 ### `<Arguments>` and `<Arg>`
 
