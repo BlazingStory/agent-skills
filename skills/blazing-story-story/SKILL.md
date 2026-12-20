@@ -44,6 +44,9 @@ Search the workspace for the `.razor` file of the component (for example `Button
 - Enum types used by parameters, and how many values each one has.
 - Parameters that conflict with each other, such as `Content` and `ChildContent`. One of them may be a candidate for `Hidden="true"`.
 - Whether the component class has the `[Obsolete]` attribute (see "Tags" below).
+- Whether the component derives from `InputBase<T>`, such as `InputText` or `InputNumber<T>`. If it does, **read [references/input-components.md](references/input-components.md)** before you write the story, because the usual `<Template>` alone throws at the first render.
+- Services that the component injects (`@inject` or `[Inject]`), and values that it takes from an ancestor (`[CascadingParameter]` properties, and `<AuthorizeView>` in its markup, which needs a cascading `Task<AuthenticationState>`). A story file cannot register services. Unless the `Program.cs` of the Blazing Story app registers them, the story throws when it renders. Do not edit `Program.cs` unless the user asks. Report what the developer must register (Step 6). A story can supply a cascading value itself by wrapping the component in `<CascadingValue>` inside `<Template>`, for example a sample `Task<AuthenticationState>` to show a signed-in user.
+- Members whose type exists only on the server, such as `[CascadingParameter] HttpContext HttpContext` (see Step 3).
 
 ## Step 3. Locate the stories project
 
@@ -52,6 +55,8 @@ Find the stories project. It is usually a separate project named `*.Stories`, or
 Blazing Story looks for stories only in the assemblies passed to the `Assemblies` parameter of `<BlazingStoryApp>` (usually in `App.razor`). If you put the story file in another project, such as a shared Razor class library, check that its assembly is in that list. Blazing Story reports no error for an assembly that is not listed. The stories simply do not appear in the sidebar.
 
 Check the version of the `BlazingStory` package in the project file of the stories project (or in `Directory.Packages.props` when the solution uses central package management). This skill notes "since v1.0.0-preview.N" for newer features. Do not use a feature that is newer than the installed version, because the story will not compile or the feature will not work. Tell the developer which feature you left out and which version adds it.
+
+Check whether the stories project runs on Blazor WebAssembly (its project file uses `Microsoft.NET.Sdk.BlazorWebAssembly`) or on Blazor Server. On Blazor WebAssembly, a component with a member of a server-only type (Step 2) cannot be loaded, and a story for it stops the whole catalog from starting. Do not write a story for such a component. Report it to the developer instead.
 
 ## Step 4. Decide the story file path
 
@@ -167,6 +172,7 @@ Add tags only when the user asks for them, or when the component clearly has suc
 - Always add `@attributes="context.Args"` to the component tag. This passes the values from the Controls panel to the component.
 - Do **not** set `EventCallback` parameters (such as `OnClick`) in the markup. The Actions panel passes its own callbacks for them through `context.Args`, and logs each call. A callback written in the markup replaces that, and the Actions panel stops logging the event.
 - Pass a value directly in the markup only when `context.Args` cannot carry it, such as an attribute that is not a component parameter.
+- `<Template>` already names its context parameter `context`. If a component inside it also has child content with a context parameter, such as `EditForm` or `AuthorizeView`, give that one another name, such as `Context="editContext"`. Otherwise the build fails with RZ9999.
 - The "Show code" view of the Docs page shows the markup inside `<Template>`, with the current argument values filled in. Keep the markup simple so that it reads well as sample code.
 
 ### Null-forgiving operator
@@ -242,7 +248,7 @@ When no built-in control fits a parameter (for example, a `[Flags]` enum that sh
 
 `Layout` of `<Stories>` is optional. Blazing Story ships three layouts in the `BlazingStory.Components.Layouts` namespace (since v1.0.0-preview.81).
 
-- `CenteredLayout` centers the component horizontally and vertically. Good for buttons, badges, icons, and other small elements.
+- `CenteredLayout` centers the component horizontally and vertically. Good for buttons, badges, icons, and other small elements. It shrinks a component that takes its width from its parent, such as the content of a dialog or a grid cell, to the width of its content. For such a component, use `FullFrameLayout` or a custom layout with a fixed width.
 - `FullFrameLayout` makes the content fill the preview frame, with margins. Good for panels, cards, and containers that depend on the available size.
 - `NoMarginLayout` removes all margins, so the content goes edge to edge. Good for page shells and components that control their own spacing.
 
@@ -264,4 +270,5 @@ After writing the file, briefly report the following.
 - The `<ArgType>` settings you applied (`Control`, `Hidden`, `DefaultValue`, custom controllers)
 - The tags you added, if any, and the CS0618 suppression for an obsolete component
 - Assumptions you made, such as the chosen `Layout` or optional parameters you left out
-- Anything the developer must do, such as adding the assembly to `Assemblies` of `<BlazingStoryApp>`
+- Anything the developer must do, such as adding the assembly to `Assemblies` of `<BlazingStoryApp>`, or registering the services and cascading values that the component needs in `Program.cs`
+- Components that you did not write a story for, and why

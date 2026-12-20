@@ -16,6 +16,19 @@ A layout is a normal Blazor layout component. It must do `@inherits LayoutCompon
 
 Use it with `Layout="typeof(MyStoryLayout)"` on `<Stories>` or `<Story>`, or with `DefaultLayout` of `<BlazingStoryApp>` for all stories. Layouts at these three levels nest. They do not replace each other.
 
+## Fixed width for a component sized by its parent
+
+A component that takes its width from its parent, such as the content of a dialog, shrinks in `CenteredLayout`. A layout that gives a fixed width, and nests in `CenteredLayout` with `@layout`, keeps it centered at a realistic width.
+
+```razor
+@inherits LayoutComponentBase
+@layout CenteredLayout
+
+<div style="width: 480px;">
+    @Body
+</div>
+```
+
 ## What the preview frame offers
 
 | Name | Where | Description |
