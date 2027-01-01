@@ -3,7 +3,7 @@ name: blazing-story-story
 description: Implement or update a Blazing Story story file (.stories.razor) for a Blazor UI component. Use when the user says "create a story for component X", "add stories for X", or asks to add story variants, change <ArgType> or <Arg> settings, hide a parameter from the Controls panel, set a story layout, or add tags (badges such as "beta" or "deprecated", or names to filter the sidebar by) to stories in a Blazing Story (.NET / Blazor / Storybook) project.
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory NuGet packages. Covers features up to Blazing Story v1.0.0-preview.105, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory NuGet packages. Covers features up to Blazing Story v1.0.0-preview.109, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -39,7 +39,8 @@ From the user's request, find the component name (for example `Button` or `Ratin
 Search the workspace for the `.razor` file of the component (for example `Button.razor`), and its code-behind file (`Button.razor.cs`) if there is one. Note the following.
 
 - Every `[Parameter]` property and its type. The type decides which control the Controls panel shows (see "Controls panel" below).
-- `RenderFragment` parameters, such as `ChildContent`.
+- `RenderFragment` and `RenderFragment<T>` parameters, such as `ChildContent` and `RowTemplate`. They need different ways to pass the content (see Step 5).
+- Array and list parameters whose items are objects of a class, such as `List<Person>`. They cannot be passed with `<Arg>` (see "Values that do not work as an `<Arg>`" below).
 - `EventCallback` and `EventCallback<T>` parameters. The Actions panel logs them automatically, so the story does not need to do anything for them.
 - Enum types used by parameters, and how many values each one has.
 - Parameters that conflict with each other, such as `Content` and `ChildContent`. One of them may be a candidate for `Hidden="true"`.
@@ -143,7 +144,10 @@ If the component class has the `[Obsolete]` attribute, Blazing Story adds the `d
   | `bool`, numbers | `Value="false"`, `Value="3"`, `Value="1.5"` |
   | Enum | `Value="ButtonSize.Large"` |
   | Date and time | `Value="new DateOnly(2026, 6, 4)"`, `Value="new TimeOnly(9, 30, 0)"`, `Value="new DateTime(2026, 6, 4, 9, 30, 0)"` |
-  | Arrays and lists | `Value='new[] { "A", "B" }'`, or `Value="_items"` with a field in `@code` |
+  | Arrays and lists of strings, numbers, `bool`, enums, or dates | `Value='new[] { "A", "B" }'`, or `Value="_items"` with a field in `@code` |
+
+### Content for `RenderFragment` parameters
+
 - For a `RenderFragment` parameter, define the value in the `@code` block and reference it from `<Arg>`.
 
   ```razor
@@ -154,13 +158,22 @@ If the component class has the `[Obsolete]` attribute, Blazing Story adds the `d
   }
   ```
 
-- Do **not** write the child content directly inside the component tag in `<Template>`. That sets `ChildContent` in markup, so the Controls panel can no longer change it.
+- In this case, do **not** write the child content directly inside the component tag in `<Template>`. That sets `ChildContent` in markup, so the Controls panel can no longer change it.
+
+### Values that do not work as an `<Arg>`
+
+The following values break the story, or even the whole app, when you pass them with `<Arg>`. **For such a parameter, read [references/values-in-markup.md](references/values-in-markup.md) first.**
+
+- An array or a list of objects, such as `List<Person>`
+- `RenderFragment` content with event handlers, such as a button with `@onclick`
+- Any `RenderFragment<T>` parameter, such as a row template
+- `RenderFragment` content with a component that injects a service, such as `NavLink` (only up to v1.0.0-preview.108)
 
 ### `<Template>`
 
 - Always add `@attributes="context.Args"` to the component tag. This passes the values from the Controls panel to the component.
 - Do **not** set `EventCallback` parameters (such as `OnClick`) in the markup. The Actions panel passes its own callbacks for them through `context.Args`, and logs each call. A callback written in the markup replaces that, and the Actions panel stops logging the event.
-- Pass a value directly in the markup only when `context.Args` cannot carry it, such as an attribute that is not a component parameter.
+- Pass a value directly in the markup only when `context.Args` cannot carry it, such as an attribute that is not a component parameter, or a value that does not work as an `<Arg>` (see above).
 - `<Template>` already names its context parameter `context`. If a component inside it also has child content with a context parameter, such as `EditForm` or `AuthorizeView`, give that one another name, such as `Context="editContext"`. Otherwise the build fails with RZ9999.
 - The "Show code" view of the Docs page shows the markup inside `<Template>`, with the current argument values filled in. Keep the markup simple so that it reads well as sample code.
 
@@ -190,10 +203,10 @@ You usually do not need `<ArgType>`. The Controls panel picks a control from the
 | Numeric types, such as `int`, `double`, and `decimal` | Number input |
 | `DateOnly`, `TimeOnly`, `DateTime`, `DateTimeOffset` | Date and time inputs of the browser (since v1.0.0-preview.102) |
 | Arrays and lists of `string`, `bool`, numbers, or enums, such as `string[]` and `List<int>` | List of items with add and remove buttons |
-| `RenderFragment` | Text area (only plain text can be entered, not markup or components) |
+| `RenderFragment` | Text area that shows the content as HTML |
 | Any other type | No control. The panel shows only the current value as text. |
 
-The nullable forms (such as `int?` and `DateOnly?`) also get a radio button that sets the value to `null`.
+The nullable forms (such as `int?` and `DateOnly?`) also get a way to set the value to `null`.
 
 ### `<ArgType>`
 
@@ -218,12 +231,7 @@ This is the **complete list**. Do not invent or guess any other member. There is
 
 If no value fits, do not guess a member name. Leave out `<ArgType>`, or use a custom parameter controller.
 
-### Show without editing, or hide completely
-
-| Setting | Row in the Controls panel and the Docs page | Editor |
-|---|---|---|
-| `Control="ControlType.None"` | Stays | None. The current value is shown as text. |
-| `Hidden="true"` | Removed | None |
+### `ControlType.None` or `Hidden`
 
 - Use `ControlType.None` for a parameter that readers should see but should not change, such as a value that only makes sense with the story's fixed data.
 - Use `Hidden="true"` for a parameter that only adds noise or conflicts with another one, for example `ChildContent` when the component also has `Content`. A story can still fix the value with `<Arg>`.

@@ -10,12 +10,37 @@ Available since Blazing Story v1.0.0-preview.104.
 ```
 
 - `Tags` is one string of comma-separated tags. Do not write a collection such as `@(["beta"])`.
+- Tags are case-sensitive. `Beta` is not `beta`, so it shows no badge.
 - A story inherits the tags of its `<Stories>`. A tag that starts with `!` removes an inherited tag. In the example above, "Primary" has `version:1.2.0` and `new`.
 - If the component class has the `[Obsolete]` attribute, Blazing Story adds the `deprecated` tag by itself. `Tags="!deprecated"` removes it.
 
 ## Badges
 
 These tags show a badge next to the item in the sidebar and in the toolbar by default. `new`, `alpha`, `beta`, `rc`, `experimental`, `deprecated`, `outdated`, `danger`, `code-only`, and any tag that starts with `version:` or `v:` (the badge shows the part after the colon). Other tags are allowed, but they show no badge.
+
+The toolbar shows all the badges of the current page. The sidebar shows at most one badge for each item, the one that comes first in the list above. In the navigation tree, an item does not repeat the badge of its parent.
+
+If the user wants a badge for another tag, such as `internal`, add it to `TagBadgeOptions` in `App.razor`. Do not write an addon for this.
+
+```razor
+@using BlazingStory.Addons.BuiltIns.TagBadges
+@using BlazingStory.Configurations
+@using BlazingStory.ToolKit.Icons
+@using Microsoft.Extensions.DependencyInjection
+
+<BlazingStoryApp Assemblies="[typeof(App).Assembly]" OnInitialize="Configure" />
+
+@code {
+    private static void Configure(IBlazingStoryBuilder builder)
+    {
+        var options = new TagBadgeOptions(); // It already has the default badges.
+        options.Badges.Add(new() { Tag = "internal", Text = "Internal", Color = BadgeColor.Grey });
+        builder.Services.AddSingleton(options);
+    }
+}
+```
+
+Keep the other parameters and the other code of `OnInitialize` that are already there.
 
 ## Tag filter
 

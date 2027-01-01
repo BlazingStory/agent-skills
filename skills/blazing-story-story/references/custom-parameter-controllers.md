@@ -23,7 +23,7 @@ A custom controller must derive from `ParameterControllerBase` (namespace `Blazi
 @code {
     // Read the current parameter value.
     private MyEnum GetValue()
-        => this.Context.Value == null ? MyEnum.None : (MyEnum)this.Context.Value;
+        => this.Context.Value is MyEnum value ? value : MyEnum.None;
 
     // Write a new value back through the Controls panel.
     private async Task OnChange(MyEnum newValue)
@@ -39,7 +39,7 @@ A custom controller must derive from `ParameterControllerBase` (namespace `Blazi
 
   | Member | Type | Description |
   |---|---|---|
-  | `Context.Value` | `object?` | The current value. Cast it to the parameter type. It may be `null`. |
+  | `Context.Value` | `object?` | The current value. Read it with a type pattern (`is MyEnum value`), not with a cast. It may be `null`, and it is an `Unknown` object when the story gives no value, so a cast throws. |
   | `Context.Key` | `string` | A unique key for this controller instance. Useful for `id` and `name` attributes. |
   | `Context.Parameter` | `IComponentParameter` | Metadata of the parameter, such as `Name`, `Type`, `TypeStructure`, `DefaultValue`, and `Hidden`. |
   | `Context.OnInput` | `EventCallback<ParameterInputEventArgs>` | The underlying callback. Call `OnInputAsync` instead. |
@@ -80,7 +80,7 @@ A custom controller must derive from `ParameterControllerBase` (namespace `Blazi
     }
 
     private MyFlags GetValue()
-        => this.Context.Value == null ? MyFlags.None : (MyFlags)this.Context.Value;
+        => this.Context.Value is MyFlags value ? value : MyFlags.None;
 
     private async Task OnChange(string name, ChangeEventArgs arg)
     {
