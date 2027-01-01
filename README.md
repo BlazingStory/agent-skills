@@ -9,7 +9,7 @@ https://github.com/user-attachments/assets/aeea68f9-5ff0-4edf-aa57-6d6725ea88a9
 | Skill | Description |
 |---|---|
 | [`blazing-story-story`](skills/blazing-story-story/SKILL.md) | Create a `.stories.razor` file for a Blazor UI component |
-| [`blazing-story-addon`](skills/blazing-story-addon/SKILL.md) | Create and register a custom addon (toolbar, panel, preview decorator) |
+| [`blazing-story-addon`](skills/blazing-story-addon/SKILL.md) | Create and register a custom addon (toolbar, panel, preview decorator, item label in the sidebar, settings tab) |
 
 ## Installation
 

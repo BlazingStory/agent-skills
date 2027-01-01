@@ -1,9 +1,9 @@
 ---
 name: blazing-story-addon
-description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, a preview decorator that injects CSS or JavaScript into the story preview, or a label such as a badge next to the items of the sidebar (IAddon, GlobalArguments, IItemLabel, BlazingStory.ToolKit).
+description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, a preview decorator that injects CSS or JavaScript into the story preview, a label such as a badge next to the items of the sidebar, or a tab in the settings page (IAddon, GlobalArguments, IItemLabel, BlazingStory.ToolKit).
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.105, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.109, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -35,7 +35,7 @@ Relax this policy only when there is really no other way.
 Read this first. It explains where each part of an addon runs.
 
 - A Blazing Story app has two windows. The **manager window** shows the sidebar, the toolbar, and the addon panel. The **preview frame** is an `<iframe>` inside it that renders the story. The canvas page shows one preview frame, and a Docs page shows one preview frame for each story.
-- **Toolbar content**, **panels**, and **item labels** run in the manager window. An item label is a small component, such as a badge, next to the caption of an item in the sidebar.
+- **Toolbar content**, **panels**, **item labels**, and **settings tabs** run in the manager window. An item label is a small component, such as a badge, next to the caption of an item in the sidebar. A settings tab is a tab of the settings page, which opens from the settings menu (the gear button of the sidebar).
 - **Preview decorators** run in the preview frame, next to the story.
 - The manager window and the preview frame do not share objects. A toolbar content component sends state to the preview frame through "global arguments". Blazing Story puts them into the URL of the preview frame, so every value arrives in the preview frame as a string.
 
@@ -53,9 +53,9 @@ A panel and a preview decorator cannot share a C# object or service either. On B
 
 From the user's request (or the argument, when the skill is run as a slash command), find out the following.
 
-- **What UI to add.** A toolbar button or toggle, a popup menu, a panel tab, a preview decorator, a label next to the items of the sidebar, or a combination.
+- **What UI to add.** A toolbar button or toggle, a popup menu, a panel tab, a preview decorator, a label next to the items of the sidebar, a tab in the settings page, or a combination. Use a panel for information about the current story. Use a settings tab for information or settings of the whole app.
 - **What behavior is needed.** Toggle state, CSS injection, JavaScript calls, panel content, and so on.
-- **Which pages need it.** The canvas page of a story (`ViewMode.Story`), Docs pages (`ViewMode.Docs`), custom pages (`ViewMode.CustomPage`).
+- **Which pages need it.** The canvas page of a story (`ViewMode.Story`), Docs pages (`ViewMode.Docs`), custom pages (`ViewMode.CustomPage`). This does not apply to a settings tab.
 - **Whether the toolbar must affect the preview frame.** If so, you need a toolbar content component and a preview decorator that share global arguments.
 
 ## Step 2. Locate the stories project
@@ -68,7 +68,7 @@ Check the version of the `BlazingStory` package in the project file of the stori
 
 ## Step 3. Decide which components to create
 
-An addon can have up to four kinds of Razor components.
+An addon can have up to five kinds of Razor components.
 
 | Component type | Runs in | Create it when |
 |---|---|---|
@@ -76,6 +76,7 @@ An addon can have up to four kinds of Razor components.
 | **Panel** | Manager window | You need a new tab in the addon panel below the canvas |
 | **Preview decorator** | Preview frame | You need to inject CSS or JavaScript into the preview frame, or react to toolbar state there |
 | **Item label** (since v1.0.0-preview.104) | Manager window | You need a badge or other small mark next to the caption of some items in the sidebar tree, the search results, and the history |
+| **Settings tab** (since v1.0.0-preview.109) | Manager window | You need a page for information or settings of the whole app, not of one story |
 
 Create only the components you need. A simple toggle that adds CSS needs only toolbar content and a preview decorator.
 
@@ -93,7 +94,8 @@ MyApp.Stories/
         ├── MyFeatureToolbarContent.razor
         ├── MyFeaturePanel.razor             (if needed)
         ├── MyFeaturePreviewDecorator.razor  (if needed)
-        └── MyFeatureItemLabel.razor         (if needed)
+        ├── MyFeatureItemLabel.razor         (if needed)
+        └── MyFeatureSettingsTab.razor       (if needed)
 ```
 
 A stylesheet for the addon goes under the `wwwroot` folder of the project, not into this folder (see "Styling").
@@ -179,7 +181,7 @@ It shows a tab in the addon panel. Use `<PanelTitle>` for the tab label.
 - `Story` may be `null`. Always check for `null`.
 - Scoped CSS (`*.razor.css`) is **not supported** in addon components. See "Styling" below.
 - On the canvas page, Blazing Story wraps each panel in an `ErrorBoundary` (since v1.0.0-preview.101). An exception while rendering, in a lifecycle method, or in an event handler stops only that panel. The panel shows "This panel stopped because of an error." and a Retry button. Its tab title becomes the component type name. Selecting another story retries every stopped panel.
-- Docs pages have **no** `ErrorBoundary` around panels. An exception there still stops the whole app.
+- On a Docs page, Blazing Story also wraps each panel (since v1.0.0-preview.107). Only that panel stops, and it shows the same message and a Retry button. A Docs page shows its panels without tabs. Before v1.0.0-preview.107, an exception in a panel on a Docs page stops the whole app.
 - `ErrorBoundary` cannot catch exceptions from `Dispose` or `DisposeAsync`. Such an exception stops the whole app. So write `Dispose` and `DisposeAsync` so that they never throw, even when initialization failed (for example, when a JavaScript module failed to load).
 
 ---
@@ -275,6 +277,37 @@ Since v1.0.0-preview.104. It is rendered next to the caption of each sidebar ite
 - Keep the label small, such as one `ColorBadge` (see [references/toolkit.md](references/toolkit.md)). Scoped CSS is **not supported**.
 - The built-in Tag Badges addon uses an item label and a toolbar content that reads `INavigationItem`. See https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory.Addons.BuiltIns/TagBadges
 
+---
+
+### Settings tab component
+
+Since v1.0.0-preview.109. It is a tab of the settings page, shown after the built-in tabs "About", "Release notes", and "Keyboard shortcuts". It is a normal Blazor component. The caption and the URL of the tab come from `AddSettingsTab` (see Step 5), not from the component.
+
+```razor
+@using BlazingStory.ToolKit.Buttons
+
+<PageTitle>Team Links</PageTitle>
+
+<header>Team Links</header>
+
+<p>Useful links for the members of this project.</p>
+
+<SquareButton Href="https://example.com/design-guide" Target="_blank">Design guide</SquareButton>
+```
+
+**Rules for settings tabs**
+
+- The component can inject the services of the app with `@inject`.
+- It does not receive `Story`, `ViewMode`, or `GlobalArguments`, because no story is open on the settings page.
+- A settings tab cannot write to `GlobalArguments`, so it has no direct way to send a value to the other parts of the addon. If they need the value, save it in a place that they can read. Choose the place that fits the setting. For example, `localStorage` keeps the value in the browser, a scoped service of the app keeps it only until the page is reloaded, and a web API can share it with the whole team.
+- The toolbar is not shown on the settings page. Its contents are created again when the user goes back to a story, so they can read the saved value when they are initialized. If a preview decorator needs the value, one way is to let a toolbar content write it to `GlobalArguments`.
+- Do not use `<PanelTitle>`.
+- A `<header>` element gets the same heading style as on the built-in tabs. `<PageTitle>` sets the title of the browser tab.
+- Scoped CSS is **not supported**. See "Styling" below.
+- An exception while rendering, in a lifecycle method, or in an event handler stops only this page. It shows "This page stopped because of an error." and a Retry button. Opening another tab also clears the error. As with panels, `Dispose` and `DisposeAsync` must never throw.
+
+---
+
 ### `IStory` reference
 
 Panels and preview decorators receive the current story as `IStory?` (in `BlazingStory.Abstractions`). `Story.Title` and `Story.Name` are the title of the stories container and the story name. **Before you use any other member (for example `Tags`, `Context.Args`, `Context.Parameters`, or the argument change events), read [references/story-api.md](references/story-api.md).**
@@ -299,6 +332,8 @@ public class MyFeatureAddon : IAddon
         builder.AddPreviewDecorator<MyFeaturePreviewDecorator>();
         builder.AddItemLabel<MyFeatureItemLabel>(order: 1000,
             match: (item, location) => item.Tags.Contains("internal"));
+        builder.AddSettingsTab<MyFeatureSettingsTab>(order: 1000,
+            name: "my-feature", caption: "My Feature");
     }
 }
 ```
@@ -306,7 +341,7 @@ public class MyFeatureAddon : IAddon
 **Rules for the addon class**
 
 - The class must have a public parameterless constructor (`Register<TAddon>()` requires `new()`).
-- `match` decides on which pages the component appears. `ViewMode` has `Story`, `Docs`, and `CustomPage`. Return `true` to show it everywhere.
+- `match` decides on which pages the component appears. `ViewMode` has `Story`, `Docs`, and `CustomPage`. Return `true` to show it everywhere. `AddPreviewDecorator` and `AddSettingsTab` have no `match`.
 - `order` decides the position. Lower values come first (left in the toolbar, earlier tabs in the panel). The built-in addons use these values.
 
   | Slot | Built-in addons and their `order` |
@@ -314,11 +349,16 @@ public class MyFeatureAddon : IAddon
   | Toolbar | Grid 100, Background 200, Measure 300, Outlines 400, Change Size 500, Vision Filter 600, Tag Badges 900 |
   | Panel | Controls 100, Actions 200, Accessibility 300 |
   | Item label | Tag Badges 100 |
+  | Settings tab | MCP Server 100 (only with the `BlazingStory.McpServer` package) |
 
   Use `1000` or more to place the addon after the built-ins. Use a value below `100` to place it first, or a value between two built-ins to place it between them.
 - `AddPreviewDecorator` has no `order` and no `match`. Decorators are always active.
 - `AddItemLabel<TComponent>(order, match)` (since v1.0.0-preview.104) takes a `match` of type `Func<INavigationItem, ItemLabelLocation, bool>`, not a `ViewMode`. Blazing Story calls it for every item of the sidebar, including the items inside collapsed folders. Keep it cheap, for example a check of `item.Tags` or `item.Type`.
 - The `match` of `AddItemLabel` cannot read services. If the label depends on settings, return `true` for every item that may need it. Then read the settings in the component, and render nothing when there is nothing to show.
+- `AddSettingsTab<TComponent>(order, name, caption)` (since v1.0.0-preview.109) adds a settings tab.
+  - `order` is compared only with the tabs of other addons. The three built-in tabs always come first, whatever the value is.
+  - `name` is the name in the URL. For example, `my-feature` opens at `?path=/settings/my-feature`. It must be different from the names of all the other tabs, including `about`, `release-notes`, `shortcuts`, and `mcpserver`. Blazing Story does not check this. When two tabs have the same name, the first one is shown for both.
+  - `caption` is the text of the tab. Blazing Story also adds an item with this text to the settings menu, without an icon or a keyboard shortcut. Do not write code for the menu item.
 - Leave out the `Add...` calls for component types you do not use.
 
 ## Step 6. Register the addon
@@ -354,7 +394,7 @@ If `OnInitialize` already has content, move it into a method. `Register` returns
 - Scoped CSS (`*.razor.css`) does **not** work in addon components.
 - For a few rules, use an inline `<style>` tag.
 - For a stylesheet, put a `.css` file under `wwwroot` and load it with `<ImportStyleSheet Href="..." Disabled="..." />` or a `<link>` tag. `ImportStyleSheet` adds the stylesheet while `Disabled` is `false`, and removes it when `Disabled` becomes `true`.
-- A preview decorator loads the stylesheet into the preview frame. Toolbar content and panels load it into the manager window. A stylesheet loaded in one window does not affect the other.
+- A preview decorator loads the stylesheet into the preview frame. Toolbar content, panels, item labels, and settings tabs load it into the manager window. A stylesheet loaded in one window does not affect the other.
 - If the addon lives in a separate Razor class library, its static files are served at `_content/{AssemblyName}/...`, for example `./_content/MyAddonLibrary/css/overlay.css`.
 
 ## BlazingStory.ToolKit components
@@ -384,6 +424,7 @@ Rules of thumb.
 - Panels usually need `BlazingStory.Abstractions` (for `IStory`) and `BlazingStory.Addons` (for `<PanelTitle>` and `ViewMode`).
 - Preview decorators need `BlazingStory.Abstractions` only when they use `IStory`, and `BlazingStory.Addons` only when they use `ViewMode`.
 - Item labels need `BlazingStory.Abstractions` (for `INavigationItem`) and `BlazingStory.Addons` (for `IItemLabel` and `ItemLabelLocation`). Addon classes that register an item label also need `BlazingStory.Abstractions` when the `match` lambda names `NavigationItemType`.
+- Settings tabs need only the ToolKit namespaces of the components they use, and the namespaces of the services they inject.
 - Addon classes need `using BlazingStory.Addons;`.
 
 ## Step 7. Verify
@@ -391,7 +432,8 @@ Rules of thumb.
 After creating all files, briefly report the following.
 
 - The files you created (components and addon class)
-- The slots you registered (toolbar, panel, decorator, item label) and their `order`
+- The slots you registered (toolbar, panel, decorator, item label, settings tab) and their `order`
 - The `ViewMode` match logic, the `match` logic of an item label, and whether the decorator checks `HostViewMode`
+- The URL of a settings tab, such as `?path=/settings/my-feature`
 - The registration you added to `App.razor`
 - Assumptions you made, such as leaving out `localStorage` persistence
