@@ -3,7 +3,7 @@ name: blazing-story-addon
 description: Implement and register a custom addon for a Blazing Story application. Use when the user asks to create, add, or change an addon in a Blazing Story (.NET / Blazor / Storybook) project, such as a toolbar button or menu, a tab in the addon panel, a preview decorator that injects CSS or JavaScript into the story preview, a label such as a badge next to the items of the sidebar, or a tab in the settings page (IAddon, GlobalArguments, IItemLabel, BlazingStory.ToolKit).
 allowed-tools: Glob Grep Read Write Edit
 license: Unlicense
-compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.109, and skips features newer than the installed version.
+compatibility: Designed for Blazing Story projects (a Blazor-based Storybook clone for .NET). Requires a .Stories project referencing BlazingStory.Addons NuGet package. Covers features up to Blazing Story v1.0.0-preview.110, and skips features newer than the installed version.
 metadata:
   author: jsakamoto
 ---
@@ -217,7 +217,7 @@ It is rendered **next to** the story in the preview frame. It does not wrap the 
 | Declaration | Type | Description |
 |---|---|---|
 | `[CascadingParameter(Name = "Globals")]` | `IReadOnlyDictionary<string, string>?` | The global arguments written by toolbar content, as strings |
-| `[CascadingParameter(Name = "Args")]` | `IReadOnlyDictionary<string, string>?` | The current arguments of the story, as strings |
+| `[CascadingParameter(Name = "Args")]` | `IReadOnlyDictionary<string, string>?` | The arguments that the user changed in the Controls panel, as strings. Up to v1.0.0-preview.109, all the arguments of the story. |
 | `[CascadingParameter(Name = "Story")]` | `IStory?` | The story shown in this frame |
 | `[CascadingParameter]` | `ViewMode?` | Which page shows the frame (since v1.0.0-preview.101). `ViewMode.Story` for the canvas page, `ViewMode.Docs` for a Docs page, `null` when no Blazing Story page shows it (for example, `iframe.html` opened in a new tab by visual regression tests). |
 
@@ -246,6 +246,7 @@ Example that injects a `<style>` when the toolbar toggle is on.
 **Rules for preview decorators**
 
 - Values in `Globals` and `Args` are strings. Parse them yourself.
+- To read the current value of an argument, use `Story.Context.Args`, not `Args`. It has all the arguments, also the initial values of the story, and they are not strings. Read it in `OnParametersSet`, which runs again after each change in the Controls panel.
 - `AddPreviewDecorator` has no `match` parameter. A decorator runs in every preview frame, both on the canvas page and on Docs pages (one frame for each story), and also in a frame opened in a new tab. Before heavy work, such as loading a large script or scanning the DOM, check `HostViewMode == ViewMode.Story` so that the work runs only on the canvas page.
 - The same preview frame can move between a Docs page and the canvas page without reloading. `HostViewMode` then changes and the decorator renders again. React to the change in `OnParametersSet` or `OnParametersSetAsync`, not only in `OnInitialized`.
 - The decorator renders again when the story, `Args`, `Globals`, or `HostViewMode` changes, and sometimes also when nothing changed. Do not assume that one render means one change. Keep the render cheap, start side effects only when the value you care about really changed, and debounce work that may be requested many times in a row.

@@ -1,15 +1,23 @@
-# Values that do not work as an `<Arg>`
+# Values that need care with `<Arg>`
 
 Read this when a parameter needs one of the values below.
 
-Blazing Story sends the arguments of a story to the preview as text, and the preview makes the values again from this text. Some values do not survive this.
+The preview runs the same story file as the Controls panel, so it already has the initial values of the story. Blazing Story sends it only the arguments that the user changed in the Controls panel, as text. Up to v1.0.0-preview.109, it sent every argument as text, and some values did not survive this.
 
-- **An array or a list of objects of a class or a record**, such as `List<Person>`. The preview gets a list of the same length, but every item is `null`. A component that reads the items then throws. Lists of strings, numbers, `bool`, enums, and dates work.
-- **`RenderFragment` content with event handlers**, such as a button with `@onclick`. It arrives as HTML without event handlers, so a click does nothing.
-- **A `RenderFragment<T>` parameter**, such as the row template of a list. Blazing Story renders it only once, with the default value of `T`. When `T` is a class, this value is `null`. A fragment that reads its members then throws, and this stops the whole app, also on the Docs page.
-- **`RenderFragment` content with a component that injects a service**, such as `NavLink`, up to v1.0.0-preview.108. The story does not open. This works since v1.0.0-preview.109.
+| Value | Since v1.0.0-preview.110 | Older versions |
+|---|---|---|
+| An array or a list of objects of a class or a record, such as `List<Person>` | `<Arg>` | Markup. With `<Arg>`, every item is `null` in the preview. |
+| `RenderFragment` content with event handlers, such as a button with `@onclick` | `<Arg>` | Markup. With `<Arg>`, a click does nothing. |
+| `RenderFragment` content with a component that injects a service, such as `NavLink` | `<Arg>` | Markup up to v1.0.0-preview.108. With `<Arg>`, the story does not open. |
+| A `RenderFragment<T>` parameter, such as the row template of a list | Markup | Markup |
 
-Write such a value in the markup of `<Template>` instead. The Controls panel cannot change it there, so hide the parameter with `Hidden="true"` (since v1.0.0-preview.103).
+"Markup" means the component tag inside `<Template>`.
+
+The Controls panel and the "Show code" view render a `RenderFragment<T>` with the default value of `T`. When `T` is a class, this value is `null`, so a fragment that reads its members throws. This causes an error on the Docs page, and it can stop the whole app in older versions. `Hidden="true"` does not prevent it.
+
+## Example
+
+`Items` is a `List<Person>`, `Footer` is a `RenderFragment`, and `RowTemplate` is a `RenderFragment<Person>`.
 
 ```razor
 <Stories TComponent="PersonList">
@@ -17,8 +25,12 @@ Write such a value in the markup of `<Template>` instead. The Controls panel can
     <ArgType For="_ => _.RowTemplate" Hidden="true" />
 
     <Story Name="Default">
+        <Arguments>
+            <Arg For="_ => _.Items" Value="_people" />
+            <Arg For="_ => _.Footer" Value="_footer" />
+        </Arguments>
         <Template>
-            <PersonList Items="_people" @attributes="context.Args">
+            <PersonList @attributes="context.Args">
                 <RowTemplate Context="person"><b>@person.Name</b></RowTemplate>
             </PersonList>
         </Template>
@@ -27,8 +39,18 @@ Write such a value in the markup of `<Template>` instead. The Controls panel can
 
 @code {
     private readonly List<Person> _people = [new() { Name = "Alice" }, new() { Name = "Bob" }];
+
+    private int _count;
+    private RenderFragment _footer => @<button @onclick="() => _count++">Clicked @_count</button>;
 }
 ```
 
-- Give the context another name, such as `Context="person"`, because `<Template>` already uses the name `context` (RZ9999).
-- Do not also set the same parameter with `<Arg>`.
+For an older version, remove the two `<Arg>` elements, and write `Items="_people"` and `<Footer>...</Footer>` in the markup too.
+
+## Notes
+
+- Hide a list of objects with `Hidden="true"` (since v1.0.0-preview.103). The Controls panel shows buttons to add and remove items, but they have no effect on the preview.
+- Write a `RenderFragment` with an event handler as a property (`=>`), not as a field (`=`). A field does not compile (CS0236 or CS0027).
+- When the user edits such a `RenderFragment` in the Controls panel, its event handlers stop working until the arguments are reset.
+- The Controls panel cannot change a value in the markup, so hide that parameter too. Do not also set it with `<Arg>`.
+- In the markup, give the context of a `RenderFragment<T>` another name, such as `Context="person"`, because `<Template>` already uses the name `context` (RZ9999).
