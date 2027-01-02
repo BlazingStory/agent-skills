@@ -60,7 +60,7 @@ A custom controller must derive from `ParameterControllerBase` (namespace `Blazi
 
 @foreach (var name in this._enumNames)
 {
-    var isChecked = GetValue().HasFlag(Enum.Parse<MyFlags>(name));
+    var isChecked = this.GetValue().HasFlag(Enum.Parse<MyFlags>(name));
     <div>
         <label>
             <input type="checkbox" checked="@isChecked"
@@ -87,7 +87,7 @@ A custom controller must derive from `ParameterControllerBase` (namespace `Blazi
         var flag = Enum.Parse<MyFlags>(name);
         if (bool.TryParse(arg.Value?.ToString(), out var isChecked))
         {
-            var value = GetValue();
+            var value = this.GetValue();
             value = isChecked ? (value | flag) : (value & ~flag);
             await this.OnInputAsync(value);
         }

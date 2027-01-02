@@ -14,21 +14,14 @@ Create and register a custom addon in the currently open Blazing Story project.
 
 ## Investigation policy
 
-The main goal of this policy is to free the developer from approving "may I run this command?" prompts one by one. Many of those prompts come from operations that look around outside the project. Most of the knowledge needed to build an addon is already available without them.
+Commands that look around outside the project make the developer approve prompts one by one. Avoid them, and work from the following sources.
 
-Implement the addon relying primarily on the following.
+- This skill file, and the files in its `references/` folder when this file points to them
+- The files of the current project (listing, searching, and reading)
+- Your own knowledge of C#, .NET, and Blazor, and the other skills available in this environment
+- MCP servers that are already configured
 
-- The guidance in this skill file, and the files in its `references/` folder when this file points to them
-- Your own knowledge of C#, .NET, Blazor, and general web/UI development
-- Other relevant skills available in this environment
-- Already-configured MCP servers and tools
-- Read-only exploration of the current project (listing, searching, and reading files)
-
-**Avoid** operations that inspect the NuGet package cache folder, decompile Blazing Story DLLs, or otherwise probe the installed package contents. They are slow, need the developer's approval for each command, and break the flow of work.
-
-If you need implementation details that the sources above do not cover, read the published source code on GitHub at https://github.com/jsakamoto/BlazingStory **instead of** the local NuGet cache or decompiled DLLs. The built-in addons in https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory.Addons.BuiltIns are good working examples. The documentation site is at https://blazingstory.github.io/docs/.
-
-Relax this policy only when there is really no other way.
+Do **not** inspect the NuGet package cache or decompile the Blazing Story DLLs, unless there is really no other way. If the sources above are not enough, read the source code at https://github.com/jsakamoto/BlazingStory or the documentation at https://blazingstory.github.io/docs/. The built-in addons in https://github.com/jsakamoto/BlazingStory/tree/main/BlazingStory.Addons.BuiltIns are good working examples.
 
 ## How an addon works
 
@@ -183,9 +176,9 @@ It shows a tab in the addon panel. Use `<PanelTitle>` for the tab label.
 - `<PanelTitle>` is rendered as the tab label through a `SectionContent`. It does not appear where you write it.
 - `Story` may be `null`. Always check for `null`.
 - Scoped CSS (`*.razor.css`) is **not supported** in addon components. See "Styling" below.
-- On the canvas page, Blazing Story wraps each panel in an `ErrorBoundary` (since v1.0.0-preview.101). An exception while rendering, in a lifecycle method, or in an event handler stops only that panel. The panel shows "This panel stopped because of an error." and a Retry button. Its tab title becomes the component type name. Selecting another story retries every stopped panel.
-- On a Docs page, Blazing Story also wraps each panel (since v1.0.0-preview.107). Only that panel stops, and it shows the same message and a Retry button. A Docs page shows its panels without tabs. Before v1.0.0-preview.107, an exception in a panel on a Docs page stops the whole app.
-- `ErrorBoundary` cannot catch exceptions from `Dispose` or `DisposeAsync`. Such an exception stops the whole app. So write `Dispose` and `DisposeAsync` so that they never throw, even when initialization failed (for example, when a JavaScript module failed to load).
+- A Docs page shows its panels without tabs.
+- Blazing Story wraps each panel in an `ErrorBoundary`. An exception while rendering, in a lifecycle method, or in an event handler stops only that panel, and the panel shows "This panel stopped because of an error." and a Retry button. This works on the canvas page since v1.0.0-preview.101, and on a Docs page since v1.0.0-preview.107. In older versions, the exception stops the whole app.
+- `ErrorBoundary` cannot catch exceptions from `Dispose` or `DisposeAsync`, and such an exception stops the whole app. So they must never throw, even when initialization failed (for example, when a JavaScript module failed to load).
 
 ---
 
@@ -193,33 +186,16 @@ It shows a tab in the addon panel. Use `<PanelTitle>` for the tab label.
 
 It is rendered **next to** the story in the preview frame. It does not wrap the story and does not receive the story content. It renders its own HTML, such as a `<style>` tag or an overlay, or nothing at all.
 
-```razor
-@using BlazingStory.Abstractions
-@using BlazingStory.Addons
-
-@code {
-    [CascadingParameter(Name = "Globals")]
-    public IReadOnlyDictionary<string, string>? Globals { get; set; }
-
-    [CascadingParameter(Name = "Args")]
-    public IReadOnlyDictionary<string, string>? Args { get; set; }
-
-    [CascadingParameter(Name = "Story")]
-    public IStory? Story { get; set; }
-
-    [CascadingParameter]
-    public ViewMode? HostViewMode { get; set; }
-}
-```
-
 **Cascading parameters for preview decorators**
 
-| Declaration | Type | Description |
-|---|---|---|
-| `[CascadingParameter(Name = "Globals")]` | `IReadOnlyDictionary<string, string>?` | The global arguments written by toolbar content, as strings |
-| `[CascadingParameter(Name = "Args")]` | `IReadOnlyDictionary<string, string>?` | The arguments that the user changed in the Controls panel, as strings. Up to v1.0.0-preview.109, all the arguments of the story. |
-| `[CascadingParameter(Name = "Story")]` | `IStory?` | The story shown in this frame |
-| `[CascadingParameter]` | `ViewMode?` | Which page shows the frame (since v1.0.0-preview.101). `ViewMode.Story` for the canvas page, `ViewMode.Docs` for a Docs page, `null` when no Blazing Story page shows it (for example, `iframe.html` opened in a new tab by visual regression tests). |
+Declare only the ones you need.
+
+| Declaration | Description |
+|---|---|
+| `[CascadingParameter(Name = "Globals")]`<br>`public IReadOnlyDictionary<string, string>? Globals { get; set; }` | The global arguments written by toolbar content, as strings |
+| `[CascadingParameter(Name = "Args")]`<br>`public IReadOnlyDictionary<string, string>? Args { get; set; }` | The arguments that the user changed in the Controls panel, as strings. Up to v1.0.0-preview.109, all the arguments of the story. |
+| `[CascadingParameter(Name = "Story")]`<br>`public IStory? Story { get; set; }` | The story shown in this frame |
+| `[CascadingParameter]`<br>`public ViewMode? HostViewMode { get; set; }` | Which page shows the frame (since v1.0.0-preview.101). `ViewMode.Story` for the canvas page, `ViewMode.Docs` for a Docs page, `null` when no Blazing Story page shows it (for example, `iframe.html` opened in a new tab by visual regression tests). |
 
 Example that injects a `<style>` when the toolbar toggle is on.
 
@@ -245,8 +221,7 @@ Example that injects a `<style>` when the toolbar toggle is on.
 
 **Rules for preview decorators**
 
-- Values in `Globals` and `Args` are strings. Parse them yourself.
-- To read the current value of an argument, use `Story.Context.Args`, not `Args`. It has all the arguments, also the initial values of the story, and they are not strings. Read it in `OnParametersSet`, which runs again after each change in the Controls panel.
+- To read the current value of an argument, use `Story.Context.Args`, not `Args`. It has all the arguments with their real types, also the initial values of the story. Read it in `OnParametersSet`, which runs again after each change in the Controls panel.
 - `AddPreviewDecorator` has no `match` parameter. A decorator runs in every preview frame, both on the canvas page and on Docs pages (one frame for each story), and also in a frame opened in a new tab. Before heavy work, such as loading a large script or scanning the DOM, check `HostViewMode == ViewMode.Story` so that the work runs only on the canvas page.
 - The same preview frame can move between a Docs page and the canvas page without reloading. `HostViewMode` then changes and the decorator renders again. React to the change in `OnParametersSet` or `OnParametersSetAsync`, not only in `OnInitialized`.
 - The decorator renders again when the story, `Args`, `Globals`, or `HostViewMode` changes, and sometimes also when nothing changed. Do not assume that one render means one change. Keep the render cheap, start side effects only when the value you care about really changed, and debounce work that may be requested many times in a row.
@@ -368,7 +343,7 @@ Add the matching `@using` (Razor) or `using` (C#) directive to each file that us
 | `BlazingStory.ToolKit.Views` | `CodeBlock` |
 | `BlazingStory.ToolKit.JSInterop` | Extension methods of `IJSRuntime` for `localStorage` |
 
-## Step 7. Verify
+## Step 7. Report
 
 After creating all files, briefly report the following.
 
@@ -377,4 +352,5 @@ After creating all files, briefly report the following.
 - The `ViewMode` match logic, the `match` logic of an item label, and whether the decorator checks `HostViewMode`
 - The URL of a settings tab, such as `?path=/settings/my-feature`
 - The registration you added to `App.razor`
-- Assumptions you made, such as leaving out `localStorage` persistence
+- Assumptions you made, such as leaving out `localStorage` persistence, and features that you left out because the installed version is too old
+- Whether you built the project. If you did not, say so.

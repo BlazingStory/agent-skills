@@ -2,6 +2,8 @@
 
 Read this when a panel or a preview decorator uses the `IStory` cascading parameter beyond `Title` and `Name`, for example to list parameters or to follow argument changes. Also read it when an item label or a toolbar content uses `INavigationItem`.
 
+## `IStory`
+
 Panels and preview decorators receive the current story as `IStory?` (in `BlazingStory.Abstractions`).
 
 | Member | Type | Description |
@@ -46,13 +48,13 @@ Each `IComponentParameter` in `Context.Parameters` has these members.
 | `UpdateSummaryFromXmlDocCommentAsync()` | `ValueTask` | Loads `Summary` from the XML documentation file |
 | `GetParameterTypeStrings()` | `IEnumerable<string>` | Type names of the parameter, as strings |
 
-## Usage notes
+### Usage notes
 
 - Subscribe to `Context.ArgumentChanged` and `ArgumentsReset` when the story changes (in `OnParametersSet`) if a panel must update with the arguments. Unsubscribe from the previous story, and again in `Dispose`.
 - Treat `Args` as read-only. Change values with `AddOrUpdateArgumentAsync`.
 - `Story` may be `null` before a story is selected. Always check for `null`.
 
-# `INavigationItem`
+## `INavigationItem`
 
 Since v1.0.0-preview.104. An `INavigationItem` (in `BlazingStory.Abstractions`) is one item of the sidebar tree. An item label receives it as the `Item` parameter. A toolbar content can receive the item of the current page as a cascading parameter.
 

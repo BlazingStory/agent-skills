@@ -14,21 +14,14 @@ Create a `.stories.razor` file for a Blazor component in the currently open Blaz
 
 ## Investigation policy
 
-The main goal of this policy is to free the developer from approving "may I run this command?" prompts one by one. Many of those prompts come from operations that look around outside the project. Most of the knowledge needed to write a story file is already available without them.
+Commands that look around outside the project make the developer approve prompts one by one. Avoid them, and work from the following sources.
 
-Implement the story relying primarily on the following.
+- This skill file, and the files in its `references/` folder when this file points to them
+- The files of the current project (listing, searching, and reading)
+- Your own knowledge of C#, .NET, and Blazor, and the other skills available in this environment
+- MCP servers that are already configured. If the Blazing Story MCP server of the app is connected, its `getComponentParameters` and `getComponentStories` tools tell you the parameters of a component and the stories that already exist.
 
-- The guidance in this skill file, and the files in its `references/` folder when this file points to them
-- Your own knowledge of C#, .NET, Blazor, and general web/UI development
-- Other relevant skills available in this environment
-- Already-configured MCP servers and tools. If the Blazing Story MCP server of the app is connected, its `getComponentParameters` and `getComponentStories` tools tell you the parameters of a component and the stories that already exist.
-- Read-only exploration of the current project (listing, searching, and reading files)
-
-**Avoid** operations that inspect the NuGet package cache folder, decompile Blazing Story DLLs, or otherwise probe the installed package contents. They are slow, need the developer's approval for each command, and break the flow of work.
-
-If you need implementation details that the sources above do not cover, read the published source code on GitHub at https://github.com/jsakamoto/BlazingStory **instead of** the local NuGet cache or decompiled DLLs. The documentation site is at https://blazingstory.github.io/docs/.
-
-Relax this policy only when there is really no other way.
+Do **not** inspect the NuGet package cache or decompile the Blazing Story DLLs, unless there is really no other way. If the sources above are not enough, read the source code at https://github.com/jsakamoto/BlazingStory or the documentation at https://blazingstory.github.io/docs/.
 
 ## Step 1. Identify the target component
 
@@ -46,7 +39,8 @@ Search the workspace for the `.razor` file of the component (for example `Button
 - Parameters that conflict with each other, such as `Content` and `ChildContent`. One of them may be a candidate for `Hidden="true"`.
 - Whether the component class has the `[Obsolete]` attribute (see "Tags" below).
 - Whether the component derives from `InputBase<T>`, such as `InputText` or `InputNumber<T>`. If it does, **read [references/input-components.md](references/input-components.md)** before you write the story, because the usual `<Template>` alone throws at the first render.
-- Services that the component injects (`@inject` or `[Inject]`), and values that it takes from an ancestor (`[CascadingParameter]` properties, and `<AuthorizeView>` in its markup, which needs a cascading `Task<AuthenticationState>`). A story file cannot register services. Unless the `Program.cs` of the Blazing Story app registers them, the story throws when it renders. Do not edit `Program.cs` unless the user asks. Report what the developer must register (Step 6). A story can supply a cascading value itself by wrapping the component in `<CascadingValue>` inside `<Template>`, for example a sample `Task<AuthenticationState>` to show a signed-in user.
+- Services that the component injects (`@inject` or `[Inject]`). A story file cannot register services. Unless the `Program.cs` of the Blazing Story app registers them, the story throws when it renders. Do not edit `Program.cs` unless the user asks. Report what the developer must register (Step 6).
+- Values that the component takes from an ancestor, such as `[CascadingParameter]` properties. `<AuthorizeView>` in its markup also needs one, a cascading `Task<AuthenticationState>`. The story can supply such a value by wrapping the component in `<CascadingValue>` inside `<Template>`, for example to show a signed-in user.
 - Members whose type exists only on the server, such as `[CascadingParameter] HttpContext HttpContext` (see Step 3).
 
 ## Step 3. Locate the stories project
@@ -146,6 +140,7 @@ If the component class has the `[Obsolete]` attribute, Blazing Story adds the `d
   | Date and time | `Value="new DateOnly(2026, 6, 4)"`, `Value="new TimeOnly(9, 30, 0)"`, `Value="new DateTime(2026, 6, 4, 9, 30, 0)"` |
   | Arrays and lists of strings, numbers, `bool`, enums, or dates | `Value='new[] { "A", "B" }'`, or `Value="_items"` with a field in `@code` |
 
+- If the compiler warns that `_` may be `null` (CS8602), write `For="_ => _!.ParamName"`.
 - Use a fixed value, not one that is different each time, such as `DateTime.Now` or `Guid.NewGuid()`. The Controls panel and the preview each run the story file, so they would show different values.
 
 ### Content for `RenderFragment` parameters
@@ -179,18 +174,6 @@ If the component class has the `[Obsolete]` attribute, Blazing Story adds the `d
 - `<Template>` already names its context parameter `context`. If a component inside it also has child content with a context parameter, such as `EditForm` or `AuthorizeView`, give that one another name, such as `Context="editContext"`. Otherwise the build fails with RZ9999.
 - The "Show code" view of the Docs page shows the markup inside `<Template>`, with the current argument values filled in. Keep the markup simple so that it reads well as sample code.
 
-### Null-forgiving operator
-
-When the component type allows `null`, use `_ => _!.PropertyName` in `For` lambdas.
-
-```razor
-<ArgType For="_ => _!.Color" Control="ControlType.Color" />
-```
-
-### `@using` directives
-
-Check whether the component namespace is already imported globally (for example, by `_Imports.razor`). Add `@using` only when it is needed.
-
 ## Controls panel
 
 ### Controls chosen automatically by parameter type
@@ -218,8 +201,10 @@ The nullable forms (such as `int?` and `DateOnly?`) also get a way to set the va
 |---|---|
 | `Control` | The `ControlType` used for the parameter (see below). |
 | `Hidden` | `true` removes the parameter from the Controls panel and from the parameter table of the Docs page. The value is still passed to the component (since v1.0.0-preview.103). |
-| `DefaultValue` | The initial value for all stories in the file. Its type is `object`, so write a C# expression, such as `DefaultValue='"#ff0000"'`. An `<Arg>` in a story wins over it. Since v1.0.0-preview.110, a simple value is converted to the type of the parameter, such as `DefaultValue="5"` for a `double`, or `DefaultValue='"1,2"'` for an `int[]`. In older versions, it is not applied until the user resets the arguments, so use `<Arg>` in each story instead. |
+| `DefaultValue` | The initial value for all stories in the file. Its type is `object`, so write a C# expression, such as `DefaultValue='"#ff0000"'`. An `<Arg>` in a story wins over it. Needs v1.0.0-preview.110 or later (see below). |
 | Child content | A custom parameter controller component (see below). |
+
+Before v1.0.0-preview.110, `DefaultValue` is not applied until the user resets the arguments. For such a version, use `<Arg>` in each story instead. Since v1.0.0-preview.110, a simple value is also converted to the type of the parameter. For example, `DefaultValue="5"` works for a `double`, and `DefaultValue='"1,2"'` works for an `int[]`.
 
 ### `ControlType` values
 
@@ -260,7 +245,7 @@ Leave out `Layout` when you are not sure, or when no layout is needed.
 
 If the built-in layouts are not enough, the developer can write a layout component. **Before you write one, read [references/custom-layouts.md](references/custom-layouts.md).**
 
-## Step 6. Verify
+## Step 6. Report
 
 After writing the file, briefly report the following.
 
@@ -270,4 +255,5 @@ After writing the file, briefly report the following.
 - The tags you added, if any, and the CS0618 suppression for an obsolete component
 - Assumptions you made, such as the chosen `Layout` or optional parameters you left out
 - Anything the developer must do, such as adding the assembly to `Assemblies` of `<BlazingStoryApp>`, or registering the services and cascading values that the component needs in `Program.cs`
-- Components that you did not write a story for, and why
+- Components that you did not write a story for, and features that you left out because the installed version is too old
+- Whether you built the project. If you did not, say so.
